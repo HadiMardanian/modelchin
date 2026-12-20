@@ -1,0 +1,59 @@
+{
+  "name": "subai",
+  "version": "1.0.0",
+  "description": "Desktop provider manager for OpenCode and Codex",
+  "author": "SubAI",
+  "main": "dist/desktop.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "electron .",
+    "dev": "npm run build && npm start",
+    "server": "node dist/server.js",
+    "build:linux": "npm run build && electron-builder --linux AppImage --x64 --publish never",
+    "build:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@nestjs/common": "^12.7.3",
+    "@nestjs/core": "^12.7.3",
+    "@nestjs/platform-express": "^12.7.3",
+    "jsonc-parser": "^3.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "toml-eslint-parser": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2"
+  },
+  "private": true,
+  "build": {
+    "appId": "ir.subai.provider-manager",
+    "productName": "SubAI Provider Manager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Utility",
+      "artifactName": "SubAI-${version}-linux-${arch}.${ext}"
+    },
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "SubAI-${version}-windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
