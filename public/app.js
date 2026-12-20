@@ -99,6 +99,42 @@ function showProvider() {
   }
 }
 element('existingProvider').addEventListener('change', () => { element('removeProvider').disabled = !element('existingProvider').value; });
+element('editProvider').addEventListener('click', () => {
+  if (!activeProvider) return;
+  element('editProviderSource').textContent = `ویرایش «${activeProvider.name}» در ${activeProvider.source === 'codex' ? 'Codex' : 'OpenCode'}؛ پیش از ذخیره نسخه پشتیبان ساخته می‌شود.`;
+  element('editName').value = activeProvider.name;
+  element('editBaseUrl').value = activeProvider.baseUrl;
+  element('editApiKey').value = '';
+  element('editProviderError').hidden = true;
+  element('editProviderDialog').showModal();
+});
+element('cancelEditProvider').addEventListener('click', () => element('editProviderDialog').close());
+element('editProviderDialog').addEventListener('cancel', event => { if (element('saveEditProvider').disabled) event.preventDefault(); });
+element('editProviderDialog').addEventListener('close', () => { element('editApiKey').value = ''; });
+element('saveEditProvider').addEventListener('click', async () => {
+  const provider = activeProvider;
+  if (!provider) return;
+  const button = element('saveEditProvider');
+  const name = element('editName').value.trim();
+  const baseUrl = element('editBaseUrl').value.trim();
+  const apiKey = element('editApiKey').value.trim();
+  button.disabled = true;
+  element('cancelEditProvider').disabled = true;
+  try {
+    const result = await api('shared-providers/edit', { source: provider.source, id: provider.id, revision: provider.sourceRevision, name, baseUrl, apiKey });
+    if (activeProvider === provider) {
+      activeProvider = { ...provider, sourceRevision: result.revision, name, baseUrl, hasApiKey: provider.hasApiKey || !!apiKey };
+      resetProvider(true);
+    }
+    element('editProviderDialog').close();
+    message(`ارائه‌دهنده ذخیره شد. نسخه پشتیبان: ${result.backup}`);
+    await status();
+    await loadSharedProviders();
+  } catch (error) {
+    element('editProviderError').textContent = error.message;
+    element('editProviderError').hidden = false;
+  } finally { button.disabled = false; element('cancelEditProvider').disabled = false; }
+});
 async function loadSharedProviders() {
   const request = ++sharedRequest;
   try {

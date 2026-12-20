@@ -15,6 +15,7 @@ import { downloadLinks } from './downloads.js';
 type ProviderInput = { id: string; name: string; baseUrl: string; apiKey: string; models: string[]; revision: string; existingProvider?: string; source?: 'codex' | 'opencode'; sourceRevision?: string; sourceProvider?: string };
 type ConnectionInput = { baseUrl?: string; apiKey?: string; existingProvider?: string; target?: 'codex' | 'opencode'; revision?: string; model?: string };
 type CodexInput = { baseUrl: string; apiKey: string; model: string; revision: string; existingProvider?: string; source?: 'codex' | 'opencode'; sourceRevision?: string; sourceProvider?: string };
+type EditProviderInput = { source: 'codex' | 'opencode'; id: string; revision: string; name: string; baseUrl: string; apiKey?: string };
 type Config = { provider?: Record<string, Record<string, any>>; [key: string]: any };
 
 function configPath(): string {
@@ -273,6 +274,47 @@ class AppController {
   @Get('downloads')
   downloads() {
     return downloadLinks(process.platform, process.arch);
+  }
+
+  @Post('shared-providers/edit')
+  async editProvider(@Body() body: EditProviderInput, @Req() request: Request) {
+    if (request.headers['x-subai-local'] !== '1') throw new BadRequestException('درخواست معتبر نیست.');
+    if (!body || !['opencode', 'codex'].includes(body.source) || typeof body.id !== 'string' || !body.id || typeof body.revision !== 'string' || typeof body.name !== 'string' || !body.name.trim() || (body.apiKey !== undefined && typeof body.apiKey !== 'string')) throw new BadRequestException('اطلاعات ارائه‌دهنده معتبر نیست.');
+    const baseUrl = validUrl(body.baseUrl);
+    const adapter = body.source === 'codex' ? this.codex : this.adapter;
+    const current = await adapter.read();
+    if (!current.exists || current.revision !== body.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ دوباره ارائه‌دهنده را انتخاب کنید.');
+    let output: string;
+    if (body.source === 'opencode') {
+      const config = (current as Awaited<ReturnType<OpenCodeAdapter['read']>>).config;
+      if (!Object.hasOwn(config.provider || {}, body.id)) throw new BadRequestException('ارائه‌دهنده در تنظیمات پیدا نشد.');
+      const provider = config.provider![body.id];
+      if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('تنظیمات ارائه‌دهنده معتبر نیست.');
+      const options = provider.options && typeof provider.options === 'object' && !Array.isArray(provider.options) ? provider.options : {};
+      const updated = { ...provider, name: body.name.trim(), options: { ...options, baseURL: baseUrl, ...(body.apiKey?.trim() ? { apiKey: body.apiKey.trim() } : {}) } };
+      output = applyEdits(current.text, modify(current.text, ['provider', body.id], updated, { formattingOptions: { insertSpaces: true, tabSize: 2 } }));
+    } else {
+      if (body.id !== 'OpenAI') throw new BadRequestException('ارائه‌دهنده Codex معتبر نیست.');
+      const provider = tomlValue(current.text)?.model_providers?.OpenAI;
+      if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('ارائه‌دهنده در تنظیمات پیدا نشد.');
+      const section = ['model_providers', 'OpenAI'];
+      output = setToml(current.text, section, 'name', JSON.stringify(body.name.trim()));
+      output = setToml(output, section, 'base_url', JSON.stringify(baseUrl));
+      if (typeof provider.base_url === 'string' && provider.model_catalog_url === `${provider.base_url.replace(/\/+$/, '')}/models`) output = setToml(output, section, 'model_catalog_url', JSON.stringify(`${baseUrl}/models`));
+      if (body.apiKey?.trim()) output = setToml(output, section, 'experimental_bearer_token', JSON.stringify(body.apiKey.trim()));
+      tomlValue(output);
+    }
+    const temporary = `${current.path}.tmp-${randomBytes(8).toString('hex')}`;
+    const backup = `${current.path}.backup-${Date.now()}-${randomBytes(4).toString('hex')}`;
+    try {
+      await fs.writeFile(temporary, output, { mode: 0o600, flag: 'wx' });
+      const latest = await adapter.read();
+      if (!latest.exists || latest.revision !== current.revision) throw new BadRequestException('تنظیمات هنگام ذخیره تغییر کرد؛ دوباره تلاش کنید.');
+      await fs.copyFile(current.path, backup, constants.COPYFILE_EXCL);
+      await fs.chmod(backup, 0o600);
+      await fs.rename(temporary, current.path);
+    } finally { await fs.rm(temporary, { force: true }); }
+    return { path: current.path, backup, revision: revision(output) };
   }
 
   @Get('shared-providers')

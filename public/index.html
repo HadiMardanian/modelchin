@@ -39,7 +39,7 @@
     </section>
     <section class="card">
       <div class="section-title"><span>۱</span><div><h2>اطلاعات ارائه‌دهنده</h2><p id="providerDescription">آدرس پایه API سازگار با OpenAI را وارد کنید.</p></div></div>
-      <div id="providerSummary" class="provider-summary" hidden><strong id="providerName"></strong><code id="providerUrl"></code><small id="providerKeyStatus"></small><button id="retryProvider" class="text-button" type="button" hidden>تلاش دوباره</button></div>
+      <div id="providerSummary" class="provider-summary" hidden><strong id="providerName"></strong><code id="providerUrl"></code><small id="providerKeyStatus"></small><button id="editProvider" class="text-button" type="button">ویرایش ارائه‌دهنده</button><button id="retryProvider" class="text-button" type="button" hidden>تلاش دوباره</button></div>
       <div class="grid" id="providerFields">
         <label id="idLabel">شناسه ارائه‌دهنده <input id="id" dir="ltr" placeholder="subai" autocomplete="off" aria-describedby="idHint" required><small id="idHint">حروف کوچک انگلیسی، عدد، خط تیره و زیرخط</small></label>
         <label id="nameLabel">نام نمایشی <input id="name" placeholder="SubAI" autocomplete="off" required></label>
@@ -58,6 +58,17 @@
     <div id="message" role="status" aria-live="polite" hidden></div>
     <footer>اجرای محلی روی همین دستگاه · پشتیبان‌گیری پیش از تغییر تنظیمات</footer>
   </main>
+  <dialog id="editProviderDialog" aria-labelledby="editProviderTitle">
+    <h2 id="editProviderTitle">ویرایش ارائه‌دهنده</h2>
+    <p id="editProviderSource"></p>
+    <div class="grid">
+      <label class="wide">نام نمایشی <input id="editName" autocomplete="off"></label>
+      <label class="wide">آدرس پایه API <input id="editBaseUrl" dir="ltr" type="url" autocomplete="off"></label>
+      <label class="wide">کلید API جدید <input id="editApiKey" dir="ltr" type="password" autocomplete="off"><small>برای حفظ کلید فعلی، این قسمت را خالی بگذارید.</small></label>
+    </div>
+    <p id="editProviderError" role="alert" hidden></p>
+    <div class="dialog-actions"><button id="cancelEditProvider" class="secondary" type="button">انصراف</button><button id="saveEditProvider" class="primary" type="button">ذخیره تغییرات</button></div>
+  </dialog>
   <dialog id="confirmCheck" aria-labelledby="confirmTitle">
     <h2 id="confirmTitle">تأیید تست واقعی</h2>
     <p id="confirmText"></p>
