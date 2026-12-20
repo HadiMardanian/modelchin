@@ -3,6 +3,10 @@ name: Build and release
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - '.gitignore'
 
 permissions:
   contents: read
