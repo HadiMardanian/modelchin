@@ -486,6 +486,14 @@ class AppController {
     if (request.headers['x-subai-local'] !== '1') throw new BadRequestException('درخواست معتبر نیست.');
     if (!body?.sourceProvider) return this.adapter.save(body);
     const savedConnection = await this.connection({ existingProvider: body.sourceProvider, target: body.source, revision: body.sourceRevision });
+    if (body.source === 'codex') {
+      const current = await this.adapter.read();
+      if (body.revision !== current.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
+      let id = 'codex-openai';
+      let suffix = 2;
+      while (Object.hasOwn(current.config.provider || {}, id)) id = `codex-openai-${suffix++}`;
+      body = { ...body, id };
+    }
     return this.adapter.save({ ...body, ...savedConnection });
   }
 

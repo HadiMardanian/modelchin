@@ -8,55 +8,70 @@
 </head>
 <body>
   <main>
-    <header><span class="mark">◈</span><div><p class="eyebrow">PROVIDER MANAGER</p><h1>مدیریت ارائه‌دهندگان</h1><p>اتصال مدل‌های هوش مصنوعی به OpenCode و Codex</p></div></header>
-    <fieldset class="card shared-picker">
-      <legend>ارائه‌دهنده اتصال</legend>
-      <p>یک ارائه‌دهنده موجود را برای هر برنامه انتخاب کنید یا اطلاعات جدید وارد کنید.</p>
-      <div id="sharedProviders" class="shared-providers" aria-live="polite"><label class="shared-provider"><input type="radio" name="sharedProvider" checked><span class="shared-provider-info"><strong>افزودن ارائه‌دهنده جدید</strong></span></label></div>
-      <small id="sharedStatus"></small>
-    </fieldset>
+    <header><div><h1>مدیریت ارائه‌دهندگان</h1><p>اتصال مدل‌های هوش مصنوعی به OpenCode و Codex</p></div><button id="themeToggle" class="theme-toggle" type="button" aria-label="فعال کردن حالت تیره" title="فعال کردن حالت تیره"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></header>
+    <p id="stepIndicator" class="step-indicator" role="status" aria-live="polite">انتخاب برنامه مقصد</p>
+    <div id="message" role="status" aria-live="polite" hidden></div>
+    <div id="targetStep">
     <fieldset class="target-picker" id="target">
       <legend>برنامه مقصد</legend>
       <div class="target-options">
         <div class="target-entry"><label class="target-option">
           <input type="radio" name="target" value="opencode" checked>
-          <span class="target-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m7.5 10 2.5 2-2.5 2M12.5 14h4"/></svg></span>
-          <span class="target-copy"><strong dir="ltr">OpenCode</strong><small>تنظیم ارائه‌دهنده و مدل‌ها</small></span>
+          <span class="target-icon" aria-hidden="true"><img src="/icons/opencode.svg" alt=""></span>
+          <span class="target-copy"><strong dir="ltr">OpenCode</strong><small>افزودن مدل‌های انتخابی</small></span>
           <span class="target-indicator" aria-hidden="true"></span>
         </label><a id="downloadOpencode" class="target-download" href="https://opencode.ai/download" target="_blank" rel="noopener noreferrer">صفحه دانلود OpenCode</a></div>
         <div class="target-entry"><label class="target-option">
           <input type="radio" name="target" value="codex">
-          <span class="target-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></svg></span>
-          <span class="target-copy"><strong dir="ltr">Codex</strong><small>تنظیم مدل اصلی و بازبینی</small></span>
+          <span class="target-icon" aria-hidden="true"><img src="/icons/codex.svg" alt=""></span>
+          <span class="target-copy"><strong dir="ltr">Codex</strong><small>تنظیم ارائه‌دهنده و مدل پیش‌فرض</small></span>
           <span class="target-indicator" aria-hidden="true"></span>
         </label><a id="downloadCodex" class="target-download" href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener noreferrer">راهنمای نصب Codex</a></div>
       </div>
     </fieldset>
-    <section class="status"><span class="dot"></span><div><strong id="status">در حال بررسی تنظیمات…</strong><code id="path"></code><small id="existing"></small></div><span id="targetBadge" class="badge">OpenCode</span></section>
-    <section class="card manage-card" id="manageSection" hidden>
-      <div class="section-title"><div><h2>مدیریت ارائه‌دهندگان موجود</h2><p id="manageDescription"></p></div></div>
-      <div class="manage-actions"><select id="existingProvider" aria-label="انتخاب ارائه‌دهنده"></select><button type="button" id="removeProvider" class="danger-button">حذف ارائه‌دهنده</button></div>
-    </section>
+    <section class="status"><span class="dot pending" aria-hidden="true"></span><div><strong id="status">در حال بررسی تنظیمات…</strong><details class="status-details"><summary>جزئیات تنظیمات</summary><code id="path"></code><small id="existing"></small></details></div><span class="badge target-badge"><img id="targetBadgeIcon" src="/icons/opencode.svg" alt=""><span id="targetBadge">OpenCode</span></span></section>
+    <button id="continueTarget" class="primary" type="button">انتخاب ارائه‌دهنده</button>
+    </div>
+    <div id="chooseStep" hidden>
+    <fieldset class="card shared-picker">
+      <legend>انتخاب ارائه‌دهنده</legend>
+      <p id="providerListDescription">یک ارائه‌دهنده برای OpenCode انتخاب کنید یا ارائه‌دهنده جدید اضافه کنید.</p>
+      <div id="sharedProviders" class="shared-providers" aria-live="polite"><label class="shared-provider"><input type="radio" name="sharedProvider" checked><span class="shared-provider-info"><strong>افزودن ارائه‌دهنده جدید</strong></span></label></div>
+      <nav id="providerPages" class="pagination" aria-label="صفحه‌های ارائه‌دهندگان" hidden><button type="button" id="providerPrevious">قبلی</button><span id="providerPage"></span><button type="button" id="providerNext">بعدی</button></nav>
+      <small id="sharedStatus"></small>
+    </fieldset>
+    <button id="continueSetup" class="primary" type="button">ادامه به اطلاعات اتصال</button>
+    <button id="backToTarget" class="secondary step-back" type="button">بازگشت به انتخاب برنامه</button>
+    </div>
+    <div id="detailsStep" hidden>
     <section class="card">
-      <div class="section-title"><span>۱</span><div><h2>اطلاعات ارائه‌دهنده</h2><p id="providerDescription">آدرس پایه API سازگار با OpenAI را وارد کنید.</p></div></div>
-      <div id="providerSummary" class="provider-summary" hidden><strong id="providerName"></strong><code id="providerUrl"></code><small id="providerKeyStatus"></small><button id="editProvider" class="text-button" type="button">ویرایش ارائه‌دهنده</button><button id="retryProvider" class="text-button" type="button" hidden>تلاش دوباره</button></div>
+      <div class="section-title" id="providerHeading"><div><h2>اطلاعات ارائه‌دهنده</h2><p id="providerDescription">اطلاعات API سازگار با OpenAI را وارد کنید.</p></div></div>
+      <div id="providerSummary" class="provider-summary" hidden><small id="providerKeyStatus"></small></div>
       <div class="grid" id="providerFields">
         <label id="idLabel">شناسه ارائه‌دهنده <input id="id" dir="ltr" placeholder="subai" autocomplete="off" aria-describedby="idHint" required><small id="idHint">حروف کوچک انگلیسی، عدد، خط تیره و زیرخط</small></label>
         <label id="nameLabel">نام نمایشی <input id="name" placeholder="SubAI" autocomplete="off" required></label>
         <label id="baseUrlLabel" class="wide">آدرس پایه API <input id="baseUrl" dir="ltr" type="url" placeholder="https://example.com/v1" autocomplete="url" required></label>
-        <label id="apiKeyLabel" class="wide">کلید API <input id="apiKey" dir="ltr" type="password" placeholder="sk-..." autocomplete="off" aria-describedby="keyHint" required><small id="keyHint">کلید در فایل تنظیمات مقصد ذخیره می‌شود. فایل با دسترسی محدود نوشته خواهد شد.</small></label>
+        <label id="apiKeyLabel" class="wide">کلید API <input id="apiKey" dir="ltr" type="password" placeholder="sk-..." autocomplete="off" aria-describedby="keyHint" required><small id="keyHint">کلید در فایل تنظیمات برنامه مقصد با دسترسی محدود ذخیره می‌شود.</small></label>
       </div>
-      <button id="load" class="secondary">دریافت فهرست مدل‌ها <span>←</span></button>
+      <button id="load" class="primary">دریافت فهرست مدل‌ها <span>←</span></button>
+      <p id="loadStatus" class="load-status" role="status" aria-live="polite" hidden></p>
+      <button id="showModels" class="secondary" type="button" hidden>مشاهده مدل‌های دریافت‌شده</button>
     </section>
+    <button id="backToProviders" class="secondary step-back" type="button">بازگشت به انتخاب ارائه‌دهنده</button>
+    </div>
+    <div id="modelsStep" hidden>
     <section class="card" id="modelsSection" hidden>
-      <div class="section-title"><span>۲</span><div><h2>انتخاب مدل‌ها</h2><p id="modelDescription">مدل‌های دلخواه را انتخاب کنید. مدل‌های قبلی ارائه‌دهنده حذف نمی‌شوند.</p></div></div>
+      <div class="section-title"><div><h2>مدل‌ها</h2><p id="modelDescription">مدل‌های موردنظر را انتخاب کنید؛ مدل‌های قبلی حفظ می‌شوند.</p></div></div>
       <div class="model-top"><strong id="count"></strong><div><button id="checkAll" class="text-button">تست مدل‌های انتخاب‌شده</button><button id="toggle" class="text-button">انتخاب همه</button></div></div>
+      <p id="checkProgress" class="check-progress" role="status" aria-live="polite" hidden></p>
       <div id="models" class="models"></div>
-      <div class="notice">نمایش مدل در فهرست، دسترسی یا اعتبار آن را تضمین نمی‌کند.</div>
+      <nav id="modelPages" class="pagination" aria-label="صفحه‌های مدل‌ها" hidden><button type="button" id="modelPrevious">قبلی</button><span id="modelPage"></span><button type="button" id="modelNext">بعدی</button></nav>
+      <div class="notice">وجود مدل در فهرست به معنی قابل‌استفاده بودن آن نیست. برای بررسی، آن را تست کنید.</div>
       <button id="save" class="primary">ذخیره در OpenCode</button>
     </section>
-    <div id="message" role="status" aria-live="polite" hidden></div>
-    <footer>اجرای محلی روی همین دستگاه · پشتیبان‌گیری پیش از تغییر تنظیمات</footer>
+    <button id="backToDetails" class="secondary step-back" type="button">بازگشت به اطلاعات اتصال</button>
+    </div>
+    <footer>اجرا روی این دستگاه · پشتیبان‌گیری پیش از تغییر تنظیمات موجود</footer>
   </main>
   <dialog id="editProviderDialog" aria-labelledby="editProviderTitle">
     <h2 id="editProviderTitle">ویرایش ارائه‌دهنده</h2>
@@ -64,27 +79,27 @@
     <div class="grid">
       <label class="wide">نام نمایشی <input id="editName" autocomplete="off"></label>
       <label class="wide">آدرس پایه API <input id="editBaseUrl" dir="ltr" type="url" autocomplete="off"></label>
-      <label class="wide">کلید API جدید <input id="editApiKey" dir="ltr" type="password" autocomplete="off"><small>برای حفظ کلید فعلی، این قسمت را خالی بگذارید.</small></label>
+      <label class="wide">کلید API جدید <input id="editApiKey" dir="ltr" type="password" autocomplete="off"><small>اگر کلید تغییر نمی‌کند، خالی بگذارید.</small></label>
     </div>
     <p id="editProviderError" role="alert" hidden></p>
     <div class="dialog-actions"><button id="cancelEditProvider" class="secondary" type="button">انصراف</button><button id="saveEditProvider" class="primary" type="button">ذخیره تغییرات</button></div>
   </dialog>
   <dialog id="confirmCheck" aria-labelledby="confirmTitle">
-    <h2 id="confirmTitle">تأیید تست واقعی</h2>
+    <h2 id="confirmTitle">تست اتصال مدل‌ها</h2>
     <p id="confirmText"></p>
-    <p>برای هر مدل یک پیام کوتاه و حداکثر یک توکن خروجی درخواست می‌شود. ممکن است هزینه یا سهمیه مصرف شود. پاسخ خالی لزوماً به معنی خرابی مدل نیست.</p>
-    <div class="dialog-actions"><button id="cancelCheck" class="secondary" type="button">انصراف</button><button id="acceptCheck" class="primary" type="button">تأیید و شروع تست</button></div>
+    <p>برای هر مدل یک پیام کوتاه با حداکثر یک توکن خروجی ارسال می‌شود. ممکن است هزینه یا سهمیه مصرف شود. پاسخ خالی لزوماً نشانه خرابی مدل نیست.</p>
+    <div class="dialog-actions"><button id="cancelCheck" class="secondary" type="button">انصراف</button><button id="acceptCheck" class="primary" type="button">شروع تست</button></div>
   </dialog>
   <dialog id="confirmReplace" aria-labelledby="replaceTitle">
     <h2 id="replaceTitle">به‌روزرسانی تنظیمات Codex</h2>
-    <p>تنظیمات ارائه‌دهنده Codex به‌روزرسانی می‌شود و از فایل موجود نسخه پشتیبان ساخته می‌شود. مدل اصلی و مدل بازبینی موجود حفظ می‌شوند؛ اگر تنظیم نشده باشند، اولین مدل فهرست استفاده می‌شود.</p>
-    <p>پشتیبانی سرویس از Responses API به‌طور خودکار بررسی نشده است.</p>
-    <div class="dialog-actions"><button id="cancelReplace" class="secondary" type="button">انصراف</button><button id="acceptReplace" class="primary" type="button">تأیید و ذخیره</button></div>
+    <p>از فایل تنظیمات موجود پشتیبان گرفته می‌شود. مدل اصلی و مدل بازبینی حفظ می‌شوند؛ اگر تنظیم نشده باشند، اولین مدل فهرست استفاده می‌شود.</p>
+    <p>سازگاری سرویس با Responses API بررسی نشده است.</p>
+    <div class="dialog-actions"><button id="cancelReplace" class="secondary" type="button">انصراف</button><button id="acceptReplace" class="primary" type="button">ذخیره در Codex</button></div>
   </dialog>
   <dialog id="confirmRemove" aria-labelledby="removeTitle">
-    <h2 id="removeTitle">تأیید حذف ارائه‌دهنده</h2>
+    <h2 id="removeTitle">حذف ارائه‌دهنده</h2>
     <p id="removeText"></p>
-    <div class="dialog-actions"><button id="cancelRemove" class="secondary" type="button">انصراف</button><button id="acceptRemove" class="danger-button" type="button">تأیید حذف</button></div>
+    <div class="dialog-actions"><button id="cancelRemove" class="secondary" type="button">انصراف</button><button id="acceptRemove" class="danger-button" type="button">حذف ارائه‌دهنده</button></div>
   </dialog>
   <script src="/app.js"></script>
 </body>

@@ -10,8 +10,9 @@ function createWindow() {
   const window = new BrowserWindow({
     width: 860,
     height: 900,
-    minWidth: 480,
-    minHeight: 600,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
     title: 'مدیریت ارائه‌دهندگان OpenCode',
     autoHideMenuBar: true,
     backgroundColor: '#f5f7fb',
