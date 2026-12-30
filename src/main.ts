@@ -27,11 +27,11 @@ function revision(text: string): string {
 }
 
 function validUrl(value: unknown): string {
-  if (typeof value !== 'string') throw new BadRequestException('آدرس API معتبر نیست.');
+  if (typeof value !== 'string') throw new BadRequestException('نشانی سرویس درست نیست.');
   let url: URL;
-  try { url = new URL(value); } catch { throw new BadRequestException('آدرس API معتبر نیست.'); }
+  try { url = new URL(value); } catch { throw new BadRequestException('نشانی سرویس درست نیست.'); }
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new BadRequestException('آدرس باید HTTP یا HTTPS و بدون اطلاعات ورود یا پارامتر باشد.');
+    throw new BadRequestException('نشانی سرویس باید با http یا https شروع شود و بخش ورود یا تنظیمات اضافه نداشته باشد.');
   }
   return url.toString().replace(/\/+$/, '');
 }
@@ -48,12 +48,12 @@ function displayUrl(value: unknown): string {
 
 function tomlNodes(text: string): any[] {
   try { return (parseTOML(text).body[0] as any).body; }
-  catch { throw new BadRequestException('فایل تنظیمات Codex معتبر نیست؛ ابتدا آن را اصلاح کنید.'); }
+  catch { throw new BadRequestException('تنظیمات فعلی ChatGPT سالم نیست؛ لطفاً پیش از ادامه آن را بررسی کنید.'); }
 }
 
 function tomlValue(text: string): any {
   try { return getStaticTOMLValue(parseTOML(text)); }
-  catch { throw new BadRequestException('فایل تنظیمات Codex معتبر نیست؛ ابتدا آن را اصلاح کنید.'); }
+  catch { throw new BadRequestException('تنظیمات فعلی ChatGPT سالم نیست؛ لطفاً پیش از ادامه آن را بررسی کنید.'); }
 }
 
 function setToml(text: string, section: string[], key: string, value: string, preserve = false): string {
@@ -68,7 +68,7 @@ function setToml(text: string, section: string[], key: string, value: string, pr
     if (preserve) return text;
     return text.slice(0, existing.value.range[0]) + value + text.slice(existing.value.range[1]);
   }
-  if (parent && Object.hasOwn(parent, key)) throw new BadRequestException('ساختار تنظیمات Codex برای ویرایش خودکار پشتیبانی نمی‌شود.');
+  if (parent && Object.hasOwn(parent, key)) throw new BadRequestException('برنامه نمی‌تواند تنظیمات فعلی ChatGPT را خودکار تغییر دهد.');
   if (!section.length) {
     const firstTable = nodes.find(node => node.type === 'TOMLTable');
     const position = firstTable ? text.lastIndexOf('\n', firstTable.range[0] - 1) + 1 : text.length;
@@ -89,13 +89,13 @@ function removeCodexProvider(text: string): string {
   const data = tomlValue(text);
   const nodes = tomlNodes(text);
   const tables = nodes.filter(node => node.type === 'TOMLTable' && node.resolvedKey?.[0] === 'model_providers' && node.resolvedKey?.[1] === 'OpenAI');
-  if (!tables.length && data.model_providers?.OpenAI) throw new BadRequestException('ساختار ارائه‌دهنده برای حذف خودکار پشتیبانی نمی‌شود.');
-  if (!tables.length) throw new BadRequestException('ارائه‌دهنده OpenAI در تنظیمات Codex پیدا نشد.');
+  if (!tables.length && data.model_providers?.OpenAI) throw new BadRequestException('برنامه نمی‌تواند این سرویس را خودکار حذف کند.');
+  if (!tables.length) throw new BadRequestException('سرویس OpenAI در تنظیمات ChatGPT پیدا نشد.');
   const remove = [...tables];
   if (data.model_provider === 'OpenAI') {
     for (const key of ['model_provider', 'model', 'review_model']) {
       const node = nodes.find(item => item.type === 'TOMLKeyValue' && item.key.keys.length === 1 && (item.key.keys[0].name ?? item.key.keys[0].value) === key);
-      if (!node && Object.hasOwn(data, key)) throw new BadRequestException('ساختار مدل برای حذف خودکار پشتیبانی نمی‌شود.');
+      if (!node && Object.hasOwn(data, key)) throw new BadRequestException('برنامه نمی‌تواند این مدل را خودکار حذف کند.');
       if (node) remove.push(node);
     }
   }
@@ -124,18 +124,18 @@ class OpenCodeAdapter {
     }
     const errors: ParseError[] = [];
     const config = parse(text, errors, { allowTrailingComma: true }) as Config;
-    if (errors.length || !config || typeof config !== 'object' || Array.isArray(config)) throw new BadRequestException('فایل تنظیمات OpenCode معتبر نیست؛ ابتدا آن را اصلاح کنید.');
-    if (config.provider !== undefined && (!config.provider || typeof config.provider !== 'object' || Array.isArray(config.provider))) throw new BadRequestException('بخش provider در تنظیمات معتبر نیست.');
+    if (errors.length || !config || typeof config !== 'object' || Array.isArray(config)) throw new BadRequestException('تنظیمات فعلی OpenCode سالم نیست؛ لطفاً آن را بررسی کنید.');
+    if (config.provider !== undefined && (!config.provider || typeof config.provider !== 'object' || Array.isArray(config.provider))) throw new BadRequestException('بخش سرویس‌ها در تنظیمات OpenCode درست نیست.');
     return { path, text, config, exists, revision: revision(text) };
   }
 
   async save(input: ProviderInput) {
-    if (!input || typeof input.id !== 'string' || !input.id.trim() || (!input.existingProvider && !/^[a-z0-9][a-z0-9_-]*$/.test(input.id)) || typeof input.name !== 'string' || !input.name.trim() || (!input.existingProvider && (typeof input.apiKey !== 'string' || !input.apiKey.trim())) || !Array.isArray(input.models) || !input.models.length || input.models.some(model => typeof model !== 'string' || !model.trim())) throw new BadRequestException('شناسه، نام، کلید و حداقل یک مدل معتبر لازم است.');
-    if (['__proto__', 'constructor', 'prototype'].includes(input.id) || input.models.some(model => ['__proto__', 'constructor', 'prototype'].includes(model))) throw new BadRequestException('شناسه نامعتبر است.');
+    if (!input || typeof input.id !== 'string' || !input.id.trim() || (!input.existingProvider && !/^[a-z0-9][a-z0-9_-]*$/.test(input.id)) || typeof input.name !== 'string' || !input.name.trim() || (!input.existingProvider && (typeof input.apiKey !== 'string' || !input.apiKey.trim())) || !Array.isArray(input.models) || !input.models.length || input.models.some(model => typeof model !== 'string' || !model.trim())) throw new BadRequestException('نام کوتاه، نام سرویس، کلید API و دست‌کم یک مدل لازم است.');
+    if (['__proto__', 'constructor', 'prototype'].includes(input.id) || input.models.some(model => ['__proto__', 'constructor', 'prototype'].includes(model))) throw new BadRequestException('نام کوتاه انتخاب‌شده درست نیست.');
     const current = await this.read();
     if (input.revision !== current.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
-    if (input.existingProvider && (input.existingProvider !== input.id || !Object.hasOwn(current.config.provider || {}, input.id))) throw new BadRequestException('ارائه‌دهنده انتخاب‌شده در تنظیمات موجود نیست.');
-    if (input.source === 'codex' && Object.hasOwn(current.config.provider || {}, input.id)) throw new BadRequestException('این شناسه در OpenCode وجود دارد؛ شناسه دیگری انتخاب کنید.');
+    if (input.existingProvider && (input.existingProvider !== input.id || !Object.hasOwn(current.config.provider || {}, input.id))) throw new BadRequestException('سرویس انتخاب‌شده در تنظیمات پیدا نشد.');
+    if (input.source === 'codex' && Object.hasOwn(current.config.provider || {}, input.id)) throw new BadRequestException('این نام کوتاه قبلاً برای OpenCode استفاده شده است؛ نام دیگری انتخاب کنید.');
     const existing = current.config.provider?.[input.id] || {};
     const models = { ...(existing.models || {}) };
     for (const id of input.models) models[id] = models[id] || { name: id };
@@ -148,7 +148,7 @@ class OpenCodeAdapter {
     let backup: string | undefined;
     try {
       await fs.writeFile(temporary, output, { mode: 0o600, flag: 'wx' });
-      if (revision((await this.read()).text) !== current.revision) throw new BadRequestException('تنظیمات هنگام ذخیره تغییر کرد؛ دوباره تلاش کنید.');
+      if (revision((await this.read()).text) !== current.revision) throw new BadRequestException('تنظیمات هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
       if (current.exists) {
         backup = `${current.path}.backup-${Date.now()}-${randomBytes(4).toString('hex')}`;
         await fs.copyFile(current.path, backup, constants.COPYFILE_EXCL);
@@ -160,17 +160,17 @@ class OpenCodeAdapter {
   }
 
   async remove(input: { id: string; revision: string }) {
-    if (!input || typeof input.id !== 'string' || !input.id || typeof input.revision !== 'string') throw new BadRequestException('ارائه‌دهنده معتبر را انتخاب کنید.');
+    if (!input || typeof input.id !== 'string' || !input.id || typeof input.revision !== 'string') throw new BadRequestException('یک سرویس معتبر انتخاب کنید.');
     const current = await this.read();
     if (input.revision !== current.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ دوباره تلاش کنید.');
-    if (!current.exists || !Object.hasOwn(current.config.provider || {}, input.id)) throw new BadRequestException('ارائه‌دهنده در فایل تنظیمات پیدا نشد.');
+    if (!current.exists || !Object.hasOwn(current.config.provider || {}, input.id)) throw new BadRequestException('این سرویس در تنظیمات پیدا نشد.');
     const output = applyEdits(current.text, modify(current.text, ['provider', input.id], undefined, { formattingOptions: { insertSpaces: true, tabSize: 2 } }));
     const temporary = `${current.path}.tmp-${randomBytes(8).toString('hex')}`;
     const backup = `${current.path}.backup-${Date.now()}-${randomBytes(4).toString('hex')}`;
     try {
       await fs.writeFile(temporary, output, { mode: 0o600, flag: 'wx' });
       const latest = await this.read();
-      if (!latest.exists || latest.revision !== current.revision) throw new BadRequestException('تنظیمات هنگام حذف تغییر کرد؛ دوباره تلاش کنید.');
+      if (!latest.exists || latest.revision !== current.revision) throw new BadRequestException('تنظیمات هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
       await fs.copyFile(current.path, backup, constants.COPYFILE_EXCL);
       await fs.chmod(backup, 0o600);
       await fs.rename(temporary, current.path);
@@ -194,9 +194,9 @@ class CodexAdapter {
 
   async save(input: CodexInput) {
     const baseUrl = validUrl(input?.baseUrl);
-    if (typeof input?.apiKey !== 'string' || !input.apiKey.trim() || typeof input?.model !== 'string' || !input.model.trim()) throw new BadRequestException('کلید API و مدل معتبر لازم است.');
+    if (typeof input?.apiKey !== 'string' || !input.apiKey.trim() || typeof input?.model !== 'string' || !input.model.trim()) throw new BadRequestException('کلید API و یک مدل معتبر لازم است.');
     const current = await this.read();
-    if (current.revision !== input.revision) throw new BadRequestException('تنظیمات Codex تغییر کرده است؛ دوباره تلاش کنید.');
+    if (current.revision !== input.revision) throw new BadRequestException('تنظیمات ChatGPT تغییر کرده است؛ دوباره تلاش کنید.');
     const value = (text: string) => JSON.stringify(text);
     let output = current.text;
     const settings: Array<[string[], string, string, boolean?]> = [
@@ -217,7 +217,7 @@ class CodexAdapter {
     try {
       await fs.writeFile(temporary, output, { mode: 0o600, flag: 'wx' });
       const latest = await this.read();
-      if (latest.revision !== current.revision || latest.exists !== current.exists) throw new BadRequestException('تنظیمات Codex هنگام ذخیره تغییر کرد؛ دوباره تلاش کنید.');
+      if (latest.revision !== current.revision || latest.exists !== current.exists) throw new BadRequestException('تنظیمات ChatGPT هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
       if (current.exists) {
         backup = `${current.path}.backup-${Date.now()}-${randomBytes(4).toString('hex')}`;
         await fs.copyFile(current.path, backup, constants.COPYFILE_EXCL);
@@ -237,7 +237,7 @@ class CodexAdapter {
 
   async remove(input: { revision: string }) {
     const current = await this.read();
-    if (!input || current.revision !== input.revision) throw new BadRequestException('تنظیمات Codex تغییر کرده است؛ دوباره تلاش کنید.');
+    if (!input || current.revision !== input.revision) throw new BadRequestException('تنظیمات ChatGPT تغییر کرده است؛ دوباره تلاش کنید.');
     const backups = await this.backups(current.path);
     let output: string;
     let restored: string | undefined;
@@ -247,7 +247,7 @@ class CodexAdapter {
       if (!backupStats.isFile()) throw new BadRequestException('فایل پشتیبان معتبر نیست.');
       output = await fs.readFile(restored, 'utf8');
     } else {
-      if (!current.exists) throw new BadRequestException('تنظیمات Codex وجود ندارد.');
+      if (!current.exists) throw new BadRequestException('هنوز تنظیماتی برای ChatGPT ذخیره نشده است.');
       output = removeCodexProvider(current.text);
     }
     const temporary = `${current.path}.tmp-${randomBytes(8).toString('hex')}`;
@@ -255,7 +255,7 @@ class CodexAdapter {
     try {
       await fs.writeFile(temporary, output, { mode: 0o600, flag: 'wx' });
       const latest = await this.read();
-      if (latest.revision !== current.revision || latest.exists !== current.exists) throw new BadRequestException('تنظیمات Codex هنگام حذف تغییر کرد؛ دوباره تلاش کنید.');
+      if (latest.revision !== current.revision || latest.exists !== current.exists) throw new BadRequestException('تنظیمات ChatGPT هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
       if (current.exists) {
         backup = `${current.path}.before-delete-${Date.now()}-${randomBytes(4).toString('hex')}`;
         await fs.copyFile(current.path, backup, constants.COPYFILE_EXCL);
@@ -279,24 +279,24 @@ class AppController {
   @Post('shared-providers/edit')
   async editProvider(@Body() body: EditProviderInput, @Req() request: Request) {
     if (request.headers['x-subai-local'] !== '1') throw new BadRequestException('درخواست معتبر نیست.');
-    if (!body || !['opencode', 'codex'].includes(body.source) || typeof body.id !== 'string' || !body.id || typeof body.revision !== 'string' || typeof body.name !== 'string' || !body.name.trim() || (body.apiKey !== undefined && typeof body.apiKey !== 'string')) throw new BadRequestException('اطلاعات ارائه‌دهنده معتبر نیست.');
+    if (!body || !['opencode', 'codex'].includes(body.source) || typeof body.id !== 'string' || !body.id || typeof body.revision !== 'string' || typeof body.name !== 'string' || !body.name.trim() || (body.apiKey !== undefined && typeof body.apiKey !== 'string')) throw new BadRequestException('اطلاعات سرویس معتبر نیست.');
     const baseUrl = validUrl(body.baseUrl);
     const adapter = body.source === 'codex' ? this.codex : this.adapter;
     const current = await adapter.read();
-    if (!current.exists || current.revision !== body.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ دوباره ارائه‌دهنده را انتخاب کنید.');
+    if (!current.exists || current.revision !== body.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ دوباره سرویس را انتخاب کنید.');
     let output: string;
     if (body.source === 'opencode') {
       const config = (current as Awaited<ReturnType<OpenCodeAdapter['read']>>).config;
-      if (!Object.hasOwn(config.provider || {}, body.id)) throw new BadRequestException('ارائه‌دهنده در تنظیمات پیدا نشد.');
+      if (!Object.hasOwn(config.provider || {}, body.id)) throw new BadRequestException('این سرویس در تنظیمات پیدا نشد.');
       const provider = config.provider![body.id];
-      if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('تنظیمات ارائه‌دهنده معتبر نیست.');
+      if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('اطلاعات این سرویس در تنظیمات درست نیست.');
       const options = provider.options && typeof provider.options === 'object' && !Array.isArray(provider.options) ? provider.options : {};
       const updated = { ...provider, name: body.name.trim(), options: { ...options, baseURL: baseUrl, ...(body.apiKey?.trim() ? { apiKey: body.apiKey.trim() } : {}) } };
       output = applyEdits(current.text, modify(current.text, ['provider', body.id], updated, { formattingOptions: { insertSpaces: true, tabSize: 2 } }));
     } else {
-      if (body.id !== 'OpenAI') throw new BadRequestException('ارائه‌دهنده Codex معتبر نیست.');
+      if (body.id !== 'OpenAI') throw new BadRequestException('این سرویس ChatGPT پیدا نشد.');
       const provider = tomlValue(current.text)?.model_providers?.OpenAI;
-      if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('ارائه‌دهنده در تنظیمات پیدا نشد.');
+      if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('این سرویس در تنظیمات پیدا نشد.');
       const section = ['model_providers', 'OpenAI'];
       output = setToml(current.text, section, 'name', JSON.stringify(body.name.trim()));
       output = setToml(output, section, 'base_url', JSON.stringify(baseUrl));
@@ -309,7 +309,7 @@ class AppController {
     try {
       await fs.writeFile(temporary, output, { mode: 0o600, flag: 'wx' });
       const latest = await adapter.read();
-      if (!latest.exists || latest.revision !== current.revision) throw new BadRequestException('تنظیمات هنگام ذخیره تغییر کرد؛ دوباره تلاش کنید.');
+      if (!latest.exists || latest.revision !== current.revision) throw new BadRequestException('تنظیمات هم‌زمان تغییر کرد؛ دوباره تلاش کنید.');
       await fs.copyFile(current.path, backup, constants.COPYFILE_EXCL);
       await fs.chmod(backup, 0o600);
       await fs.rename(temporary, current.path);
@@ -327,13 +327,13 @@ class AppController {
         if (!value || typeof value !== 'object') continue;
         providers.push({ id, name: typeof value.name === 'string' && value.name.trim() ? value.name : id, source: 'opencode', sourceRevision: opencode.value.revision, baseUrl: displayUrl(value.options?.baseURL), hasApiKey: typeof value.options?.apiKey === 'string' && !!value.options.apiKey.trim() });
       }
-    } else errors.push('خواندن ارائه‌دهندگان OpenCode ناموفق بود.');
+    } else errors.push('خواندن سرویس‌های OpenCode ممکن نشد.');
     if (codex.status === 'fulfilled') {
       try {
         const value = codex.value.exists ? tomlValue(codex.value.text)?.model_providers?.OpenAI : null;
         if (value && typeof value === 'object' && !Array.isArray(value)) providers.push({ id: 'OpenAI', name: typeof value.name === 'string' && value.name.trim() ? value.name : 'OpenAI', source: 'codex', sourceRevision: codex.value.revision, baseUrl: displayUrl(value.base_url), hasApiKey: typeof value.experimental_bearer_token === 'string' && !!value.experimental_bearer_token.trim() });
-      } catch { errors.push('خواندن ارائه‌دهندگان Codex ناموفق بود.'); }
-    } else errors.push('خواندن ارائه‌دهندگان Codex ناموفق بود.');
+      } catch { errors.push('خواندن سرویس‌های ChatGPT ممکن نشد.'); }
+    } else errors.push('خواندن سرویس‌های ChatGPT ممکن نشد.');
     return { providers, errors };
   }
 
@@ -348,7 +348,7 @@ class AppController {
     if (request.headers['x-subai-local'] !== '1') throw new BadRequestException('درخواست معتبر نیست.');
     const current = await this.adapter.read();
     if (!body || body.revision !== current.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
-    if (typeof body.id !== 'string' || !Object.hasOwn(current.config.provider || {}, body.id)) throw new BadRequestException('ارائه‌دهنده در تنظیمات پیدا نشد.');
+    if (typeof body.id !== 'string' || !Object.hasOwn(current.config.provider || {}, body.id)) throw new BadRequestException('این سرویس در تنظیمات پیدا نشد.');
     const provider = current.config.provider![body.id];
     return { id: body.id, name: typeof provider.name === 'string' && provider.name.trim() ? provider.name : body.id, baseUrl: typeof provider.options?.baseURL === 'string' ? provider.options.baseURL : '', hasApiKey: typeof provider.options?.apiKey === 'string' && !!provider.options.apiKey.trim() };
   }
@@ -357,23 +357,23 @@ class AppController {
     if (body?.existingProvider) {
       if (body.target === 'codex') {
         const current = await this.codex.read();
-        if (body.revision !== current.revision) throw new BadRequestException('تنظیمات Codex تغییر کرده است؛ دوباره ارائه‌دهنده را انتخاب کنید.');
-        if (body.existingProvider !== 'OpenAI') throw new BadRequestException('ارائه‌دهنده Codex معتبر نیست.');
+        if (body.revision !== current.revision) throw new BadRequestException('تنظیمات ChatGPT تغییر کرده است؛ دوباره سرویس را انتخاب کنید.');
+        if (body.existingProvider !== 'OpenAI') throw new BadRequestException('این سرویس ChatGPT پیدا نشد.');
         const provider = tomlValue(current.text)?.model_providers?.OpenAI;
-        if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('ارائه‌دهنده OpenAI در تنظیمات Codex پیدا نشد.');
-        if (typeof provider.base_url !== 'string' || !provider.base_url.trim()) throw new BadRequestException('آدرس API این ارائه‌دهنده در تنظیمات Codex موجود نیست.');
-        if (typeof provider.experimental_bearer_token !== 'string' || !provider.experimental_bearer_token.trim()) throw new BadRequestException('کلید API این ارائه‌دهنده در تنظیمات Codex موجود نیست؛ برای ورود اطلاعات جدید گزینه افزودن را انتخاب کنید.');
+        if (!provider || typeof provider !== 'object' || Array.isArray(provider)) throw new BadRequestException('سرویس OpenAI در تنظیمات ChatGPT پیدا نشد.');
+        if (typeof provider.base_url !== 'string' || !provider.base_url.trim()) throw new BadRequestException('نشانی این سرویس در تنظیمات ChatGPT ذخیره نشده است.');
+        if (typeof provider.experimental_bearer_token !== 'string' || !provider.experimental_bearer_token.trim()) throw new BadRequestException('کلید API این سرویس در تنظیمات ChatGPT ذخیره نشده است؛ برای وارد کردن اطلاعات تازه، «افزودن سرویس جدید» را انتخاب کنید.');
         return { baseUrl: validUrl(provider.base_url), apiKey: provider.experimental_bearer_token };
       }
       const current = await this.adapter.read();
-      if (body.revision !== current.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ دوباره ارائه‌دهنده را انتخاب کنید.');
-      if (typeof body.existingProvider !== 'string' || !Object.hasOwn(current.config.provider || {}, body.existingProvider)) throw new BadRequestException('ارائه‌دهنده در تنظیمات پیدا نشد.');
+      if (body.revision !== current.revision) throw new BadRequestException('تنظیمات تغییر کرده است؛ دوباره سرویس را انتخاب کنید.');
+      if (typeof body.existingProvider !== 'string' || !Object.hasOwn(current.config.provider || {}, body.existingProvider)) throw new BadRequestException('این سرویس در تنظیمات پیدا نشد.');
       const options = current.config.provider![body.existingProvider]?.options;
-      if (typeof options?.baseURL !== 'string' || !options.baseURL.trim()) throw new BadRequestException('برای این ارائه‌دهنده آدرس API در تنظیمات ذخیره نشده است.');
-      if (typeof options?.apiKey !== 'string' || !options.apiKey.trim()) throw new BadRequestException('کلید API این ارائه‌دهنده در فایل تنظیمات موجود نیست.');
+      if (typeof options?.baseURL !== 'string' || !options.baseURL.trim()) throw new BadRequestException('نشانی این سرویس در تنظیمات ذخیره نشده است.');
+      if (typeof options?.apiKey !== 'string' || !options.apiKey.trim()) throw new BadRequestException('کلید API این سرویس در تنظیمات ذخیره نشده است.');
       const environmentKey = options.apiKey.match(/^\{env:([A-Za-z_][A-Za-z0-9_]*)\}$/);
       const apiKey = environmentKey ? process.env[environmentKey[1]] : options.apiKey;
-      if (!apiKey) throw new BadRequestException('متغیر محیطی کلید API این ارائه‌دهنده تنظیم نشده است.');
+      if (!apiKey) throw new BadRequestException('کلید API این سرویس از تنظیمات سیستم خوانده نشد؛ مقدار آن را بررسی کنید.');
       return { baseUrl: validUrl(options.baseURL), apiKey };
     }
     const baseUrl = validUrl(body?.baseUrl);
@@ -419,9 +419,9 @@ class AppController {
       } catch (error) {
         if (error instanceof Error && error.name === 'TimeoutError') {
           if (attempt === 0) { await new Promise(resolve => setTimeout(resolve, 500)); continue; }
-          throw new GatewayTimeoutException('دریافت فهرست مدل‌ها در هر دو تلاش به محدودیت ۲۰ ثانیه رسید. اتصال یا سرویس بالادستی را بررسی کنید.');
+          throw new GatewayTimeoutException('دریافت فهرست مدل‌ها بیش از حد طول کشید. اتصال اینترنت یا وضعیت سرویس را بررسی کنید.');
         }
-        throw new BadGatewayException('اتصال به سرویس برقرار نشد. آدرس و دسترسی شبکه را بررسی کنید.');
+        throw new BadGatewayException('اتصال به سرویس برقرار نشد. نشانی سرویس و اتصال اینترنت را بررسی کنید.');
       }
       if ([502, 503, 504].includes(response.status) && attempt === 0) {
         await response.body?.cancel();
@@ -430,17 +430,17 @@ class AppController {
       }
       break;
     }
-    if (!response) throw new BadGatewayException('دریافت فهرست مدل‌ها ناموفق بود.');
+    if (!response) throw new BadGatewayException('گرفتن فهرست مدل‌ها ممکن نشد.');
     if (!response.ok) {
       if ([502, 503, 504].includes(response.status)) {
         const requestId = response.headers.get('x-request-id');
-        const reference = requestId && /^[a-zA-Z0-9_.-]{1,100}$/.test(requestId) ? ` شناسه درخواست: ${requestId}` : '';
-        throw new BadGatewayException(`سرویس بالادستی پس از تلاش مجدد HTTP ${response.status} برگرداند.${reference}`);
+        const reference = requestId && /^[a-zA-Z0-9_.-]{1,100}$/.test(requestId) ? ` کد پیگیری: ${requestId}` : '';
+        throw new BadGatewayException(`سرویس پس از تلاش دوباره پاسخ درست نداد (کد ${response.status}).${reference}`);
       }
-      throw new BadRequestException(`دریافت مدل‌ها ناموفق بود (HTTP ${response.status}).`);
+      throw new BadRequestException(`گرفتن مدل‌ها ممکن نشد (کد ${response.status}).`);
     }
     const result: any = await response.json().catch(() => null);
-    if (!Array.isArray(result?.data)) throw new BadRequestException('پاسخ فهرست مدل‌ها معتبر نیست.');
+    if (!Array.isArray(result?.data)) throw new BadRequestException('پاسخ سرویس برای فهرست مدل‌ها درست نیست.');
     return { models: result.data.filter((model: any) => typeof model?.id === 'string' && model.id.trim()).map((model: any) => ({ id: model.id, name: typeof model.display_name === 'string' ? model.display_name : model.id })) };
   }
 
@@ -448,7 +448,7 @@ class AppController {
   async healthcheck(@Body() body: ConnectionInput, @Req() request: Request) {
     if (request.headers['x-subai-local'] !== '1') throw new BadRequestException('درخواست معتبر نیست.');
     const { baseUrl, apiKey } = await this.connection(body);
-    if (typeof body?.model !== 'string' || !body.model.trim()) throw new BadRequestException('مدل معتبر لازم است.');
+    if (typeof body?.model !== 'string' || !body.model.trim()) throw new BadRequestException('یک مدل معتبر انتخاب کنید.');
     let response: Response;
     try {
       response = await fetch(`${baseUrl}/chat/completions`, {
@@ -464,9 +464,9 @@ class AppController {
     const result: any = await response.json().catch(() => null);
     if (!response.ok) {
       const upstreamMessage = typeof result?.error?.message === 'string' ? result.error.message.split(apiKey).join('[REDACTED]').slice(0, 500) : '';
-      return { status: 'error', httpStatus: response.status, message: upstreamMessage || `خطای سرویس (HTTP ${response.status})` };
+      return { status: 'error', httpStatus: response.status, message: upstreamMessage || `خطای سرویس (کد ${response.status})` };
     }
-    if (!Array.isArray(result?.choices) || !result.choices.length || !result.choices[0]?.message) return { status: 'invalid_response', httpStatus: response.status, message: 'پاسخ سرویس ساختار معتبر ندارد.' };
+    if (!Array.isArray(result?.choices) || !result.choices.length || !result.choices[0]?.message) return { status: 'invalid_response', httpStatus: response.status, message: 'پاسخ سرویس درست نیست.' };
     const choice = result.choices[0];
     const content = choice.message.content;
     return {

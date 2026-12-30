@@ -3,103 +3,164 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>مدیریت ارائه‌دهندگان</title>
+  <title>مدیریت اتصال‌ها</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main>
-    <header><div><h1>مدیریت ارائه‌دهندگان</h1><p>اتصال مدل‌های هوش مصنوعی به OpenCode و Codex</p></div><button id="themeToggle" class="theme-toggle" type="button" aria-label="فعال کردن حالت تیره" title="فعال کردن حالت تیره"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></header>
-    <p id="stepIndicator" class="step-indicator" role="status" aria-live="polite">انتخاب برنامه مقصد</p>
+    <header><div><h1>مدیریت اتصال‌ها</h1><p>استفاده از مدل‌های هوش مصنوعی در OpenCode و ChatGPT</p></div><div class="header-actions"><button id="openGuide" class="guide-trigger" type="button" aria-label="باز کردن راهنمای شروع" title="راهنمای شروع"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 3.9 1.85c-.95.7-1.6 1.2-1.6 2.15M12 16.7h.01"/></svg><span>راهنما</span></button><button id="themeToggle" class="theme-toggle" type="button" aria-label="فعال کردن حالت تیره" title="فعال کردن حالت تیره"><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></div></header>
+    <p id="stepIndicator" class="step-indicator" role="status" aria-live="polite">انتخاب برنامه</p>
     <div id="message" role="status" aria-live="polite" hidden></div>
     <div id="targetStep">
     <fieldset class="target-picker" id="target">
-      <legend>برنامه مقصد</legend>
+      <legend>برنامه‌ای که استفاده می‌کنید</legend>
       <div class="target-options">
         <div class="target-entry"><label class="target-option">
           <input type="radio" name="target" value="opencode" checked>
           <span class="target-icon" aria-hidden="true"><img src="/icons/opencode.svg" alt=""></span>
-          <span class="target-copy"><strong dir="ltr">OpenCode</strong><small>افزودن مدل‌های انتخابی</small></span>
+          <span class="target-copy"><strong dir="ltr">OpenCode</strong><small>استفاده در OpenCode</small></span>
           <span class="target-indicator" aria-hidden="true"></span>
         </label><a id="downloadOpencode" class="target-download" href="https://opencode.ai/download" target="_blank" rel="noopener noreferrer">صفحه دانلود OpenCode</a></div>
         <div class="target-entry"><label class="target-option">
           <input type="radio" name="target" value="codex">
           <span class="target-icon" aria-hidden="true"><img src="/icons/codex.svg" alt=""></span>
-          <span class="target-copy"><strong dir="ltr">Codex</strong><small>تنظیم ارائه‌دهنده و مدل پیش‌فرض</small></span>
+          <span class="target-copy"><strong dir="ltr">ChatGPT</strong><small>استفاده در ChatGPT</small></span>
           <span class="target-indicator" aria-hidden="true"></span>
-        </label><a id="downloadCodex" class="target-download" href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener noreferrer">راهنمای نصب Codex</a></div>
+        </label><a id="downloadCodex" class="target-download" href="https://chatgpt.com/download/" target="_blank" rel="noopener noreferrer">راهنمای نصب ChatGPT</a></div>
       </div>
     </fieldset>
     <section class="status"><span class="dot pending" aria-hidden="true"></span><div><strong id="status">در حال بررسی تنظیمات…</strong><details class="status-details"><summary>جزئیات تنظیمات</summary><code id="path"></code><small id="existing"></small></details></div><span class="badge target-badge"><img id="targetBadgeIcon" src="/icons/opencode.svg" alt=""><span id="targetBadge">OpenCode</span></span></section>
-    <button id="continueTarget" class="primary" type="button">انتخاب ارائه‌دهنده</button>
+    <button id="continueTarget" class="primary" type="button">انتخاب سرویس</button>
     </div>
     <div id="chooseStep" hidden>
     <fieldset class="card shared-picker">
-      <legend>انتخاب ارائه‌دهنده</legend>
-      <p id="providerListDescription">یک ارائه‌دهنده برای OpenCode انتخاب کنید یا ارائه‌دهنده جدید اضافه کنید.</p>
-      <div id="sharedProviders" class="shared-providers" aria-live="polite"><label class="shared-provider"><input type="radio" name="sharedProvider" checked><span class="shared-provider-info"><strong>افزودن ارائه‌دهنده جدید</strong></span></label></div>
-      <nav id="providerPages" class="pagination" aria-label="صفحه‌های ارائه‌دهندگان" hidden><button type="button" id="providerPrevious">قبلی</button><span id="providerPage"></span><button type="button" id="providerNext">بعدی</button></nav>
+      <legend>انتخاب سرویس</legend>
+      <p id="providerListDescription">یک سرویس قبلی را انتخاب کنید یا یک سرویس تازه بسازید.</p>
+      <div id="sharedProviders" class="shared-providers" aria-live="polite"><label class="shared-provider"><input type="radio" name="sharedProvider" checked><span class="shared-provider-info"><strong>افزودن سرویس جدید</strong></span></label></div>
+      <nav id="providerPages" class="pagination" aria-label="صفحه‌های سرویس‌ها" hidden><button type="button" id="providerPrevious">قبلی</button><span id="providerPage"></span><button type="button" id="providerNext">بعدی</button></nav>
       <small id="sharedStatus"></small>
     </fieldset>
-    <button id="continueSetup" class="primary" type="button">ادامه به اطلاعات اتصال</button>
+    <button id="continueSetup" class="primary" type="button">ادامه به مشخصات اتصال</button>
     <button id="backToTarget" class="secondary step-back" type="button">بازگشت به انتخاب برنامه</button>
     </div>
     <div id="detailsStep" hidden>
     <section class="card">
-      <div class="section-title" id="providerHeading"><div><h2>اطلاعات ارائه‌دهنده</h2><p id="providerDescription">اطلاعات API سازگار با OpenAI را وارد کنید.</p></div></div>
+      <div class="section-title" id="providerHeading"><div><h2>مشخصات اتصال</h2><p id="providerDescription">اطلاعات سرویس هوش مصنوعی خود را وارد کنید.</p></div></div>
       <div id="providerSummary" class="provider-summary" hidden><small id="providerKeyStatus"></small></div>
       <div class="grid" id="providerFields">
-        <label id="idLabel">شناسه ارائه‌دهنده <input id="id" dir="ltr" placeholder="subai" autocomplete="off" aria-describedby="idHint" required><small id="idHint">حروف کوچک انگلیسی، عدد، خط تیره و زیرخط</small></label>
-        <label id="nameLabel">نام نمایشی <input id="name" placeholder="SubAI" autocomplete="off" required></label>
-        <label id="baseUrlLabel" class="wide">آدرس پایه API <input id="baseUrl" dir="ltr" type="url" placeholder="https://example.com/v1" autocomplete="url" required></label>
-        <label id="apiKeyLabel" class="wide">کلید API <input id="apiKey" dir="ltr" type="password" placeholder="sk-..." autocomplete="off" aria-describedby="keyHint" required><small id="keyHint">کلید در فایل تنظیمات برنامه مقصد با دسترسی محدود ذخیره می‌شود.</small></label>
+        <label id="idLabel">نام کوتاه اتصال <input id="id" dir="ltr" placeholder="subai" autocomplete="off" aria-describedby="idHint" required><small id="idHint">حروف کوچک انگلیسی، عدد، خط تیره یا زیرخط؛ نمونه: subai</small></label>
+        <label id="nameLabel">نام سرویس <input id="name" placeholder="سرویس من" autocomplete="off" required></label>
+        <label id="baseUrlLabel" class="wide">نشانی سرویس <input id="baseUrl" dir="ltr" type="url" placeholder="https://example.com/v1" autocomplete="url" required><small>نشانی‌ای که سرویس‌دهنده در اختیار شما گذاشته است.</small></label>
+        <label id="apiKeyLabel" class="wide">کلید API <input id="apiKey" dir="ltr" type="password" placeholder="sk-..." autocomplete="off" aria-describedby="keyHint" required><small id="keyHint">این کلید مثل رمز عبور است و فقط در تنظیمات برنامه ذخیره می‌شود.</small></label>
       </div>
       <button id="load" class="primary">دریافت فهرست مدل‌ها <span>←</span></button>
       <p id="loadStatus" class="load-status" role="status" aria-live="polite" hidden></p>
       <button id="showModels" class="secondary" type="button" hidden>مشاهده مدل‌های دریافت‌شده</button>
     </section>
-    <button id="backToProviders" class="secondary step-back" type="button">بازگشت به انتخاب ارائه‌دهنده</button>
+    <button id="backToProviders" class="secondary step-back" type="button">بازگشت به انتخاب سرویس</button>
     </div>
     <div id="modelsStep" hidden>
     <section class="card" id="modelsSection" hidden>
       <div class="section-title"><div><h2>مدل‌ها</h2><p id="modelDescription">مدل‌های موردنظر را انتخاب کنید؛ مدل‌های قبلی حفظ می‌شوند.</p></div></div>
-      <div class="model-top"><strong id="count"></strong><div><button id="checkAll" class="text-button">تست مدل‌های انتخاب‌شده</button><button id="toggle" class="text-button">انتخاب همه</button></div></div>
+      <div class="model-top"><strong id="count"></strong><div><button id="checkAll" class="text-button">آزمایش مدل‌های انتخاب‌شده</button><button id="toggle" class="text-button">انتخاب همه</button></div></div>
       <p id="checkProgress" class="check-progress" role="status" aria-live="polite" hidden></p>
       <div id="models" class="models"></div>
       <nav id="modelPages" class="pagination" aria-label="صفحه‌های مدل‌ها" hidden><button type="button" id="modelPrevious">قبلی</button><span id="modelPage"></span><button type="button" id="modelNext">بعدی</button></nav>
-      <div class="notice">وجود مدل در فهرست به معنی قابل‌استفاده بودن آن نیست. برای بررسی، آن را تست کنید.</div>
+      <div class="notice">دیده‌شدن مدل در فهرست به معنی سالم بودن آن نیست. برای بررسی، آن را آزمایش کنید.</div>
       <button id="save" class="primary">ذخیره در OpenCode</button>
     </section>
     <button id="backToDetails" class="secondary step-back" type="button">بازگشت به اطلاعات اتصال</button>
     </div>
-    <footer>اجرا روی این دستگاه · پشتیبان‌گیری پیش از تغییر تنظیمات موجود</footer>
+    <footer>روی همین دستگاه اجرا می‌شود · پیش از هر تغییر، نسخه پشتیبان گرفته می‌شود</footer>
   </main>
+  <dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideTitle">
+    <div class="guide-shell">
+      <div class="guide-top">
+        <div class="guide-heading"><span class="guide-eyebrow">راهنمای شروع</span><span id="guideStepCount" class="guide-count" aria-live="polite"></span></div>
+        <button id="skipGuide" class="guide-skip" type="button">رد کردن راهنما</button>
+      </div>
+      <div id="guideProgress" class="guide-progress" role="progressbar" aria-label="پیشرفت راهنما" aria-valuemin="1"></div>
+      <div class="guide-art-frame" aria-hidden="true">
+        <div class="guide-art art-key" data-guide-art="0">
+          <div class="art-window">
+            <div class="art-window-bar"><span></span><span></span><span></span></div>
+            <div class="art-window-body">
+              <div class="art-side"><i></i><i class="active"></i><i></i></div>
+              <div class="art-key-card">
+                <span class="art-label">API Keys</span>
+                <div class="art-secret"><code dir="ltr">sk-••••••••••••</code><span class="art-copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span></div>
+                <div class="art-key-line"><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+          <span class="art-shield"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.8 8.3 7 10 4.2-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        </div>
+        <div class="guide-art art-targets" data-guide-art="1" hidden>
+          <div class="art-target is-selected"><span class="art-radio"></span><span class="art-logo"><img src="/icons/opencode.svg" alt=""></span><span class="art-target-copy"><strong dir="ltr">OpenCode</strong><small>افزودن کلید API</small></span></div>
+          <span class="art-or">یا</span>
+          <div class="art-target"><span class="art-radio"></span><span class="art-logo"><img src="/icons/codex.svg" alt=""></span><span class="art-target-copy"><strong>ChatGPT</strong><small>استفاده در ChatGPT</small></span></div>
+        </div>
+        <div class="guide-art art-connection" data-guide-art="2" hidden>
+          <div class="art-form-card">
+            <div class="art-form-title"><span class="art-logo"><img src="/icons/model.svg" alt=""></span><div><strong>اطلاعات اتصال</strong><small>کلید API را وارد کنید</small></div></div>
+            <div class="art-input"><span>نشانی سرویس</span><code dir="ltr">https://api.example.com/v1</code></div>
+            <div class="art-input"><span>API key</span><code dir="ltr">••••••••••••••••</code><i>✓</i></div>
+          </div>
+          <span class="art-connect-chip"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg>اتصال به برنامه</span>
+        </div>
+        <div class="guide-art art-models" data-guide-art="3" hidden>
+          <div class="art-models-card">
+            <div class="art-models-head"><strong>مدل‌ها</strong><span>۳ مورد انتخاب شد</span></div>
+            <div class="art-model"><span class="art-check"></span><img src="/icons/openai.svg" alt=""><code>model-a</code><i>آزمایش</i></div>
+            <div class="art-model"><span class="art-check"></span><img src="/icons/claude.svg" alt=""><code>model-b</code><i>آزمایش</i></div>
+            <div class="art-model"><span class="art-check"></span><img src="/icons/deepseek.svg" alt=""><code>model-c</code><i>آزمایش</i></div>
+          </div>
+        </div>
+        <div class="guide-art art-finished" data-guide-art="4" hidden>
+          <div class="art-success-mark"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></svg></div>
+          <div class="art-finished-copy"><strong>تنظیمات ذخیره شد</strong><span>برنامه را دوباره باز کنید</span></div>
+          <div class="art-restart"><span class="art-logo"><img src="/icons/opencode.svg" alt=""></span><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span class="art-logo"><img src="/icons/codex.svg" alt=""></span></div>
+        </div>
+      </div>
+      <div class="guide-copy">
+        <h2 id="guideTitle" aria-live="polite"></h2>
+        <p id="guideBody"></p>
+        <ul id="guideActions" class="guide-points"></ul>
+        <div class="guide-tip"><strong>نکته</strong><span id="guideTip"></span></div>
+      </div>
+      <div class="guide-footer">
+        <button id="previousGuide" class="secondary" type="button">مرحله قبل</button>
+        <button id="nextGuide" class="primary" type="button" autofocus>مرحله بعد</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="editProviderDialog" aria-labelledby="editProviderTitle">
-    <h2 id="editProviderTitle">ویرایش ارائه‌دهنده</h2>
+    <h2 id="editProviderTitle">ویرایش اتصال</h2>
     <p id="editProviderSource"></p>
     <div class="grid">
-      <label class="wide">نام نمایشی <input id="editName" autocomplete="off"></label>
-      <label class="wide">آدرس پایه API <input id="editBaseUrl" dir="ltr" type="url" autocomplete="off"></label>
+      <label class="wide">نام سرویس <input id="editName" autocomplete="off"></label>
+      <label class="wide">نشانی سرویس <input id="editBaseUrl" dir="ltr" type="url" autocomplete="off"></label>
       <label class="wide">کلید API جدید <input id="editApiKey" dir="ltr" type="password" autocomplete="off"><small>اگر کلید تغییر نمی‌کند، خالی بگذارید.</small></label>
     </div>
     <p id="editProviderError" role="alert" hidden></p>
     <div class="dialog-actions"><button id="cancelEditProvider" class="secondary" type="button">انصراف</button><button id="saveEditProvider" class="primary" type="button">ذخیره تغییرات</button></div>
   </dialog>
   <dialog id="confirmCheck" aria-labelledby="confirmTitle">
-    <h2 id="confirmTitle">تست اتصال مدل‌ها</h2>
+    <h2 id="confirmTitle">آزمایش مدل‌ها</h2>
     <p id="confirmText"></p>
-    <p>برای هر مدل یک پیام کوتاه با حداکثر یک توکن خروجی ارسال می‌شود. ممکن است هزینه یا سهمیه مصرف شود. پاسخ خالی لزوماً نشانه خرابی مدل نیست.</p>
-    <div class="dialog-actions"><button id="cancelCheck" class="secondary" type="button">انصراف</button><button id="acceptCheck" class="primary" type="button">شروع تست</button></div>
+    <p>برای هر مدل یک پیام کوتاه فرستاده می‌شود. این کار ممکن است کمی از اعتبار سرویس شما را مصرف کند. خالی بودن پاسخ همیشه به معنی خرابی مدل نیست.</p>
+    <div class="dialog-actions"><button id="cancelCheck" class="secondary" type="button">انصراف</button><button id="acceptCheck" class="primary" type="button">شروع آزمایش</button></div>
   </dialog>
   <dialog id="confirmReplace" aria-labelledby="replaceTitle">
-    <h2 id="replaceTitle">به‌روزرسانی تنظیمات Codex</h2>
-    <p>از فایل تنظیمات موجود پشتیبان گرفته می‌شود. مدل اصلی و مدل بازبینی حفظ می‌شوند؛ اگر تنظیم نشده باشند، اولین مدل فهرست استفاده می‌شود.</p>
-    <p>سازگاری سرویس با Responses API بررسی نشده است.</p>
-    <div class="dialog-actions"><button id="cancelReplace" class="secondary" type="button">انصراف</button><button id="acceptReplace" class="primary" type="button">ذخیره در Codex</button></div>
+    <h2 id="replaceTitle">ذخیره تنظیمات ChatGPT</h2>
+    <p>از تنظیمات فعلی یک نسخه پشتیبان گرفته می‌شود. تنظیمات مدل‌های فعلی تا حد امکان حفظ می‌شود و اگر مدلی انتخاب نشده باشد، اولین مدل فهرست استفاده می‌شود.</p>
+    <p>همه سرویس‌ها با ChatGPT سازگار نیستند. بهتر است پیش از استفاده، مدل را آزمایش کنید.</p>
+    <div class="dialog-actions"><button id="cancelReplace" class="secondary" type="button">انصراف</button><button id="acceptReplace" class="primary" type="button">ذخیره برای ChatGPT</button></div>
   </dialog>
   <dialog id="confirmRemove" aria-labelledby="removeTitle">
-    <h2 id="removeTitle">حذف ارائه‌دهنده</h2>
+    <h2 id="removeTitle">حذف اتصال</h2>
     <p id="removeText"></p>
-    <div class="dialog-actions"><button id="cancelRemove" class="secondary" type="button">انصراف</button><button id="acceptRemove" class="danger-button" type="button">حذف ارائه‌دهنده</button></div>
+    <div class="dialog-actions"><button id="cancelRemove" class="secondary" type="button">انصراف</button><button id="acceptRemove" class="danger-button" type="button">حذف اتصال</button></div>
   </dialog>
   <script src="/app.js"></script>
 </body>

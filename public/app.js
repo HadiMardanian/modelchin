@@ -16,6 +16,116 @@ element('themeToggle').addEventListener('click', () => {
   applyTheme(savedTheme);
 });
 systemTheme.addEventListener('change', event => { if (!savedTheme) applyTheme(event.matches ? 'dark' : 'light'); });
+const guideSeenKey = 'subai-guide-seen-v2';
+const guideSteps = [
+  {
+    title: 'کلید API را از سرویس‌تان بگیرید',
+    body: 'به صفحه سرویس هوش مصنوعی‌تان بروید و یک کلید تازه بسازید. این کلید مثل رمز عبور است؛ آن را در اختیار دیگران نگذارید.',
+    actions: [
+      'در صفحه سرویس، بخش کلیدهای API یا API Keys را باز کنید.',
+      'یک کلید تازه بسازید و همان لحظه آن را کپی کنید.',
+      'نشانی سرویس را هم پیدا کنید؛ این نشانی معمولاً با http یا https شروع می‌شود.',
+    ],
+    tip: 'کلید را در پیام، عکس یا جای عمومی نفرستید. اگر گم شد، کلید تازه بسازید و کلید قبلی را از کار بیندازید.',
+  },
+  {
+    title: 'برنامه‌ای که استفاده می‌کنید را انتخاب کنید',
+    body: 'اگر می‌خواهید مدل‌ها را در OpenCode داشته باشید، OpenCode را انتخاب کنید. برای ChatGPT هم کارت ChatGPT را انتخاب کنید.',
+    actions: [
+      'کارت OpenCode یا ChatGPT را انتخاب کنید.',
+      'روی «انتخاب سرویس» بزنید.',
+      'اگر بعداً خواستید در هر دو برنامه استفاده کنید، برای هر کدام یک اتصال جدا بسازید.',
+    ],
+    tip: 'انتخاب شما فقط مشخص می‌کند اطلاعات در تنظیمات کدام برنامه ذخیره شود.',
+  },
+  {
+    title: 'مشخصات اتصال را وارد کنید',
+    body: 'یک سرویس قبلی را انتخاب کنید یا یک سرویس تازه بسازید. اطلاعات را از صفحه همان سرویس کپی کنید و در کادرها بگذارید.',
+    actions: [
+      'اگر سرویس تازه می‌سازید، یک نام کوتاه و یک نام برای سرویس وارد کنید.',
+      'نشانی سرویس و کلید API را وارد کنید. برای ChatGPT فقط همین دو مورد لازم است.',
+      'روی «دریافت فهرست مدل‌ها» بزنید تا برنامه ببیند چه مدل‌هایی در دسترس‌اند.',
+    ],
+    tip: 'نشانی سرویس باید کامل باشد؛ برای نمونه: https://example.com/v1',
+  },
+  {
+    title: 'مدل موردنیازتان را انتخاب کنید',
+    body: 'برنامه مدل‌هایی را که سرویس‌تان در اختیار شما می‌گذارد نشان می‌دهد.',
+    actions: [
+      'برای OpenCode، مدل‌هایی را که می‌خواهید تیک بزنید.',
+      'برای ChatGPT، اولین مدل فهرست استفاده می‌شود.',
+      'اگر خواستید مطمئن شوید یک مدل کار می‌کند، آن را آزمایش کنید. آزمایش ممکن است کمی از اعتبار سرویس شما را مصرف کند.',
+    ],
+    tip: 'دیده‌شدن مدل در فهرست به این معنی نیست که حتماً کار می‌کند.',
+  },
+  {
+    title: 'ذخیره کنید و برنامه را دوباره باز کنید',
+    body: 'با زدن دکمه ذخیره، اطلاعات در تنظیمات OpenCode یا ChatGPT ثبت می‌شود. برنامه از تنظیمات قبلی هم نسخه پشتیبان می‌گیرد.',
+    actions: [
+      'روی «ذخیره برای OpenCode» یا «ذخیره برای ChatGPT» بزنید.',
+      'بعد از دیدن پیام موفقیت، برنامه‌ای را که انتخاب کرده‌اید ببندید و دوباره باز کنید.',
+      'اگر اتصال برقرار نشد، نشانی سرویس و کلید API را بررسی کنید و دوباره مدل‌ها را دریافت کنید.',
+    ],
+    tip: 'هر زمان خواستید این راهنما را دوباره ببینید، روی دکمه «راهنما» در بالای صفحه بزنید.',
+  },
+];
+let guideStep = 0;
+const formatGuideNumber = value => value.toLocaleString('fa-IR');
+function guideWasSeen() {
+  try { return localStorage.getItem(guideSeenKey) === '1'; }
+  catch { return false; }
+}
+function rememberGuideSeen() {
+  try { localStorage.setItem(guideSeenKey, '1'); }
+  catch {}
+}
+function renderGuide() {
+  const step = guideSteps[guideStep];
+  element('guideStepCount').textContent = `مرحله ${formatGuideNumber(guideStep + 1)} از ${formatGuideNumber(guideSteps.length)}`;
+  element('guideTitle').textContent = step.title;
+  element('guideBody').textContent = step.body;
+  element('guideTip').textContent = step.tip;
+  element('guideActions').replaceChildren(...step.actions.map(text => {
+    const item = document.createElement('li');
+    const bullet = document.createElement('span');
+    const content = document.createElement('span');
+    bullet.className = 'guide-bullet';
+    bullet.setAttribute('aria-hidden', 'true');
+    content.textContent = text;
+    item.append(bullet, content);
+    return item;
+  }));
+  const progress = element('guideProgress');
+  progress.replaceChildren(...guideSteps.map((_, index) => {
+    const segment = document.createElement('span');
+    segment.className = `guide-progress-segment${index < guideStep ? ' is-complete' : ''}${index === guideStep ? ' is-current' : ''}`;
+    return segment;
+  }));
+  progress.setAttribute('aria-valuemax', String(guideSteps.length));
+  progress.setAttribute('aria-valuenow', String(guideStep + 1));
+  progress.setAttribute('aria-valuetext', `مرحله ${formatGuideNumber(guideStep + 1)} از ${formatGuideNumber(guideSteps.length)}`);
+  document.querySelectorAll('[data-guide-art]').forEach(art => { art.hidden = Number(art.dataset.guideArt) !== guideStep; });
+  element('previousGuide').disabled = guideStep === 0;
+  element('nextGuide').textContent = guideStep === guideSteps.length - 1 ? 'شروع کار' : 'مرحله بعد';
+}
+function openGuide() {
+  guideStep = 0;
+  renderGuide();
+  const dialog = element('guideDialog');
+  if (!dialog.open) dialog.showModal();
+}
+element('openGuide').addEventListener('click', openGuide);
+element('skipGuide').addEventListener('click', () => element('guideDialog').close());
+element('previousGuide').addEventListener('click', () => { if (guideStep > 0) { guideStep--; renderGuide(); } });
+element('nextGuide').addEventListener('click', () => {
+  if (guideStep === guideSteps.length - 1) { element('guideDialog').close(); return; }
+  guideStep++;
+  renderGuide();
+});
+element('guideDialog').addEventListener('close', () => {
+  rememberGuideSeen();
+  if (document.activeElement === document.body) element('openGuide').focus();
+});
 let currentRevision = '';
 let loadedCredentials = '';
 let checking = false;
@@ -50,7 +160,7 @@ function showStep(step) {
   const current = steps.findIndex(id => !element(id).hidden);
   const next = steps.indexOf(step);
   for (const id of steps) element(id).hidden = id !== step;
-  element('stepIndicator').textContent = { targetStep: 'انتخاب برنامه مقصد', chooseStep: 'انتخاب ارائه‌دهنده', detailsStep: activeProvider ? 'دریافت مدل‌ها' : 'اطلاعات اتصال', modelsStep: 'انتخاب و ذخیره مدل‌ها' }[step];
+  element('stepIndicator').textContent = { targetStep: 'انتخاب برنامه', chooseStep: 'انتخاب سرویس', detailsStep: activeProvider ? 'دیدن مدل‌ها' : 'مشخصات اتصال', modelsStep: 'انتخاب و ذخیره مدل‌ها' }[step];
   const panel = element(step);
   panel.getAnimations().forEach(animation => animation.cancel());
   if (current !== next && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -101,7 +211,7 @@ async function api(path, body) {
   const response = await fetch(`/api/${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Subai-Local': '1' }, body: JSON.stringify(body) } : {});
   let data;
   try { data = await response.json(); }
-  catch { throw new Error(`پاسخ برنامه معتبر نیست (HTTP ${response.status}). دوباره تلاش کنید.`); }
+  catch { throw new Error(`پاسخ برنامه خوانده نشد (کد ${response.status}). دوباره تلاش کنید.`); }
   if (!response.ok) throw new Error(data.message || 'خطایی رخ داد.');
   return data;
 }
@@ -113,25 +223,25 @@ async function status() {
     if (request !== statusRequest || target !== selectedTarget()) return;
     currentRevision = result.revision;
     document.querySelector('.status .dot').className = `dot ${result.exists ? 'ready' : 'missing'}`;
-    element('status').textContent = result.exists ? `تنظیمات ${target === 'codex' ? 'Codex' : 'OpenCode'} شناسایی شد` : 'فایل تنظیمات هنوز وجود ندارد؛ هنگام ذخیره ساخته می‌شود';
+    element('status').textContent = result.exists ? `تنظیمات ${target === 'codex' ? 'ChatGPT' : 'OpenCode'} آماده است` : 'هنوز تنظیمی ذخیره نشده؛ با زدن دکمه ذخیره ساخته می‌شود';
     element('path').textContent = result.path;
-    element('existing').textContent = target === 'codex' ? (result.existingProvider ? `ارائه‌دهنده موجود: ${result.existingProvider.name}` : 'پیش از تغییر، از فایل موجود پشتیبان گرفته می‌شود.') : result.providers.length ? `ارائه‌دهندگان موجود: ${result.providers.join('، ')}` : 'ارائه‌دهنده‌ای ثبت نشده است';
-  } catch (error) { if (request === statusRequest && target === selectedTarget()) { document.querySelector('.status .dot').className = 'dot error'; element('status').textContent = 'خواندن تنظیمات ناموفق بود'; message(error.message, true); } }
+    element('existing').textContent = target === 'codex' ? (result.existingProvider ? `سرویس فعلی: ${result.existingProvider.name}` : 'قبل از تغییر، نسخه پشتیبان گرفته می‌شود.') : result.providers.length ? `سرویس‌های ذخیره‌شده: ${result.providers.join('، ')}` : 'هنوز سرویسی اضافه نشده است';
+  } catch (error) { if (request === statusRequest && target === selectedTarget()) { document.querySelector('.status .dot').className = 'dot error'; element('status').textContent = 'خواندن تنظیمات ممکن نشد'; message(error.message, true); } }
 }
 element('target').addEventListener('change', () => {
   const codex = selectedTarget() === 'codex';
   currentRevision = '';
   resetProvider();
-  element('targetBadge').textContent = codex ? 'Codex' : 'OpenCode';
+  element('targetBadge').textContent = codex ? 'ChatGPT' : 'OpenCode';
   element('targetBadgeIcon').src = `/icons/${codex ? 'codex' : 'opencode'}.svg`;
   showProvider();
-  element('modelDescription').textContent = codex ? 'مدل‌های پیش‌فرض Codex حفظ می‌شوند؛ اگر تنظیم نشده باشند، اولین مدل فهرست استفاده می‌شود. انتخاب‌ها فقط برای تست هستند.' : 'مدل‌های موردنظر را انتخاب کنید؛ مدل‌های قبلی حفظ می‌شوند.';
-  element('save').textContent = codex ? 'ذخیره در Codex' : 'ذخیره در OpenCode';
+  element('modelDescription').textContent = codex ? 'ChatGPT از اولین مدل این فهرست استفاده می‌کند. برای امتحان کردن مدل‌های دیگر، آن‌ها را آزمایش کنید.' : 'مدل‌هایی را که می‌خواهید استفاده کنید تیک بزنید. مدل‌های قبلی حفظ می‌شوند.';
+  element('save').textContent = codex ? 'ذخیره برای ChatGPT' : 'ذخیره برای OpenCode';
   element('status').textContent = 'در حال بررسی تنظیمات…';
   document.querySelector('.status .dot').className = 'dot pending';
   element('path').textContent = '';
   element('existing').textContent = '';
-  element('providerListDescription').textContent = `یک ارائه‌دهنده برای ${codex ? 'Codex' : 'OpenCode'} انتخاب کنید یا ارائه‌دهنده جدید اضافه کنید.`;
+  element('providerListDescription').textContent = `یک سرویس قبلی برای ${codex ? 'ChatGPT' : 'OpenCode'} انتخاب کنید یا سرویس تازه بسازید.`;
   providerPage = 0;
   void loadSharedProviders();
   void status();
@@ -164,16 +274,16 @@ function showProvider() {
   element('nameLabel').hidden = codex;
   element('baseUrlLabel').hidden = !!activeProvider;
   element('apiKeyLabel').hidden = !!activeProvider;
-  element('continueSetup').textContent = activeProvider ? 'مشاهده مدل‌ها' : 'ادامه به اطلاعات اتصال';
-  element('backToDetails').textContent = activeProvider ? 'بازگشت به انتخاب ارائه‌دهنده' : 'بازگشت به اطلاعات اتصال';
-  element('providerDescription').textContent = activeProvider ? 'از اطلاعات اتصال ذخیره‌شده استفاده می‌شود.' : 'اطلاعات API سازگار با OpenAI را وارد کنید.';
+  element('continueSetup').textContent = activeProvider ? 'دیدن مدل‌ها' : 'ادامه به مشخصات اتصال';
+  element('backToDetails').textContent = activeProvider ? 'بازگشت به انتخاب سرویس' : 'بازگشت به مشخصات اتصال';
+  element('providerDescription').textContent = activeProvider ? 'از اطلاعات ذخیره‌شده این سرویس استفاده می‌شود.' : 'اطلاعات سرویس هوش مصنوعی خود را وارد کنید.';
   if (activeProvider) {
-    element('providerKeyStatus').textContent = activeProvider.hasApiKey ? '' : 'کلید API در فایل تنظیمات موجود نیست.';
+    element('providerKeyStatus').textContent = activeProvider.hasApiKey ? '' : 'کلید API برای این سرویس ذخیره نشده است.';
   }
 }
 function openProviderEdit(provider) {
   editingProvider = provider;
-  element('editProviderSource').textContent = `«${provider.name}» در ${provider.source === 'codex' ? 'Codex' : 'OpenCode'} ویرایش می‌شود. پیش از ذخیره، پشتیبان گرفته می‌شود.`;
+  element('editProviderSource').textContent = `«${provider.name}» در ${provider.source === 'codex' ? 'ChatGPT' : 'OpenCode'} ویرایش می‌شود. قبل از ذخیره، نسخه پشتیبان گرفته می‌شود.`;
   element('editName').value = provider.name;
   element('editBaseUrl').value = provider.baseUrl;
   element('editApiKey').value = '';
@@ -202,7 +312,7 @@ element('saveEditProvider').addEventListener('click', async () => {
       resetProvider(true);
     }
     element('editProviderDialog').close();
-    message(`ارائه‌دهنده ذخیره شد. نسخه پشتیبان: ${result.backup}`);
+    message(`اطلاعات اتصال ذخیره شد. نسخه پشتیبان: ${result.backup}`);
     await status();
     await loadSharedProviders();
   } catch (error) {
@@ -225,13 +335,13 @@ async function loadSharedProviders() {
       const radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'sharedProvider';
       radio.checked = provider ? !!activeProvider && provider.source === activeProvider.source && provider.id === activeProvider.id : !activeProvider;
       const info = document.createElement('span'); info.className = 'shared-provider-info';
-      const title = document.createElement('strong'); title.textContent = provider ? provider.name : 'افزودن ارائه‌دهنده جدید'; title.title = title.textContent;
+      const title = document.createElement('strong'); title.textContent = provider ? provider.name : 'افزودن سرویس جدید'; title.title = title.textContent;
       info.append(title);
       if (provider) {
-        const url = document.createElement('code'); url.textContent = provider.baseUrl || 'آدرس ذخیره نشده'; url.title = url.textContent;
+        const url = document.createElement('code'); url.textContent = provider.baseUrl || 'نشانی ذخیره نشده'; url.title = url.textContent;
         const key = document.createElement('small'); key.className = 'provider-meta';
         const sourceIcon = document.createElement('img'); sourceIcon.src = `/icons/${provider.source === 'codex' ? 'codex' : 'opencode'}.svg`; sourceIcon.alt = '';
-        const source = document.createElement('span'); source.textContent = `در ${provider.source === 'codex' ? 'Codex' : 'OpenCode'}`;
+        const source = document.createElement('span'); source.textContent = `در ${provider.source === 'codex' ? 'ChatGPT' : 'OpenCode'}`;
         const keyStatus = document.createElement('span'); keyStatus.textContent = provider.hasApiKey ? 'کلید API ذخیره شده' : 'کلید API ذخیره نشده';
         key.append(sourceIcon, source, keyStatus);
         info.append(url, key);
@@ -241,10 +351,10 @@ async function loadSharedProviders() {
       if (provider) {
         const actions = document.createElement('div'); actions.className = 'provider-actions';
         const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'provider-action'; edit.textContent = 'ویرایش';
-        edit.setAttribute('aria-label', `ویرایش ${provider.name} در ${provider.source === 'codex' ? 'Codex' : 'OpenCode'}`);
+        edit.setAttribute('aria-label', `ویرایش ${provider.name} در ${provider.source === 'codex' ? 'ChatGPT' : 'OpenCode'}`);
         edit.addEventListener('click', () => openProviderEdit(provider));
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'provider-action provider-action-danger'; remove.textContent = 'حذف';
-        remove.setAttribute('aria-label', `حذف ${provider.name} از ${provider.source === 'codex' ? 'Codex' : 'OpenCode'}`);
+        remove.setAttribute('aria-label', `حذف ${provider.name} از ${provider.source === 'codex' ? 'ChatGPT' : 'OpenCode'}`);
         remove.addEventListener('click', () => { void removeSharedProvider(provider, remove); });
         actions.append(edit, remove); row.append(actions);
       }
@@ -255,9 +365,9 @@ async function loadSharedProviders() {
     element('sharedStatus').textContent = result.errors.join(' ');
     if (activeProvider) {
       const latest = result.providers.find(provider => provider.source === activeProvider.source && provider.id === activeProvider.id);
-      if (!latest || latest.sourceRevision !== activeProvider.sourceRevision) { resetProvider(); element('sharedStatus').textContent += ' تنظیمات ارائه‌دهنده تغییر کرد؛ دوباره آن را انتخاب کنید.'; void loadSharedProviders(); }
+      if (!latest || latest.sourceRevision !== activeProvider.sourceRevision) { resetProvider(); element('sharedStatus').textContent += ' تنظیمات این سرویس تغییر کرد؛ دوباره آن را انتخاب کنید.'; void loadSharedProviders(); }
     }
-  } catch { if (request === sharedRequest) element('sharedStatus').textContent = 'خواندن فهرست ارائه‌دهندگان ناموفق بود؛ برنامه را دوباره اجرا کنید.'; }
+  } catch { if (request === sharedRequest) element('sharedStatus').textContent = 'خواندن فهرست سرویس‌ها ممکن نشد؛ برنامه را دوباره باز کنید.'; }
 }
 for (const id of ['baseUrl', 'apiKey']) {
   element(id).addEventListener('input', () => {
@@ -280,7 +390,7 @@ function validateConnection() {
   if (!invalid) return true;
   invalid.setAttribute('aria-invalid', 'true');
   invalid.focus();
-  message(invalid === urlInput ? 'آدرس HTTP یا HTTPS معتبر و بدون اطلاعات ورود یا پارامتر وارد کنید.' : 'کلید API را وارد کنید.', true);
+  message(invalid === urlInput ? 'نشانی سرویس را کامل و بدون بخش‌های اضافه وارد کنید؛ باید با http یا https شروع شود.' : 'کلید API را وارد کنید.', true);
   return false;
 }
 element('load').addEventListener('click', async () => {
@@ -292,7 +402,7 @@ element('load').addEventListener('click', async () => {
   const originalText = button.textContent;
   button.textContent = 'در حال دریافت مدل‌ها…';
   element('loadStatus').classList.remove('error');
-  element('loadStatus').textContent = 'در حال دریافت فهرست مدل‌ها از ارائه‌دهنده…';
+  element('loadStatus').textContent = 'در حال گرفتن مدل‌ها از سرویس…';
   element('loadStatus').hidden = false;
   element('message').hidden = true;
   const identity = connectionIdentity();
@@ -315,8 +425,8 @@ element('load').addEventListener('click', async () => {
       const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = model.id; checkbox.checked = true;
       const icon = document.createElement('img'); icon.className = 'model-icon'; icon.src = `/icons/${modelIcon(model.id)}.svg`; icon.alt = '';
       const text = document.createElement('span'); text.textContent = model.id; text.title = model.id;
-      const check = document.createElement('button'); check.type = 'button'; check.className = 'check-button'; check.textContent = 'تست';
-      check.setAttribute('aria-label', `تست مدل ${model.id}`);
+      const check = document.createElement('button'); check.type = 'button'; check.className = 'check-button'; check.textContent = 'آزمایش';
+      check.setAttribute('aria-label', `آزمایش مدل ${model.id}`);
       const result = document.createElement('span'); result.className = 'check-result'; result.setAttribute('role', 'status');
       check.addEventListener('click', () => runChecks([{ id: model.id, result }]));
       label.append(checkbox, icon, text); row.append(label, check, result); rows.append(row);
@@ -347,7 +457,7 @@ element('load').addEventListener('click', async () => {
 });
 function confirmChecks(count) {
   const dialog = element('confirmCheck');
-  element('confirmText').textContent = `برای تست ${count} مدل، ${count} درخواست به ارائه‌دهنده ارسال شود؟`;
+  element('confirmText').textContent = `برای آزمایش ${count} مدل، ${count} درخواست کوتاه به سرویس فرستاده شود؟`;
   return new Promise(resolve => {
     const finish = accepted => { dialog.close(); resolve(accepted); };
     element('acceptCheck').onclick = () => finish(true);
@@ -361,7 +471,7 @@ async function runChecks(models) {
   const providerConnection = connection();
   const identity = connectionIdentity();
   const request = modelRequest;
-  if (loadedCredentials !== connectionIdentity()) { message('ارائه‌دهنده یا اطلاعات اتصال تغییر کرده؛ دوباره فهرست مدل‌ها را دریافت کنید.', true); return; }
+  if (loadedCredentials !== connectionIdentity()) { message('اطلاعات اتصال تغییر کرده؛ دوباره فهرست مدل‌ها را دریافت کنید.', true); return; }
   if (!models.length) { message('حداقل یک مدل انتخاب کنید.', true); return; }
   checking = true;
   try {
@@ -376,26 +486,26 @@ async function runChecks(models) {
     progress.dataset.loading = 'true';
     for (const model of models) {
       if (request !== modelRequest || identity !== connectionIdentity()) break;
-      progress.textContent = `در حال تست مدل ${completed + 1} از ${models.length}…`;
+      progress.textContent = `در حال آزمایش مدل ${completed + 1} از ${models.length}…`;
       model.result.className = 'check-result';
       model.result.textContent = 'در حال بررسی…';
       try {
         const response = await api('healthcheck', { ...providerConnection, model: model.id });
         const usage = response.usage;
         const details = [];
-        if (usage?.promptTokens != null) details.push(`توکن ورودی: ${usage.promptTokens}`);
-        if (usage?.completionTokens != null) details.push(`توکن خروجی: ${usage.completionTokens}`);
+        if (usage?.promptTokens != null) details.push(`مصرف ورودی: ${usage.promptTokens}`);
+        if (usage?.completionTokens != null) details.push(`مصرف خروجی: ${usage.completionTokens}`);
         if (usage?.cost != null) details.push(`هزینه گزارش‌شده: ${usage.cost}`);
-        if (response.status === 'success') model.result.textContent = 'تست موفق بود';
-        else if (response.status === 'empty') model.result.textContent = 'پاسخ خالی بود؛ نتیجه تست مشخص نیست';
-        else model.result.textContent = `${response.httpStatus ? `HTTP ${response.httpStatus}: ` : ''}${response.message}`;
+        if (response.status === 'success') model.result.textContent = 'آزمایش موفق بود';
+        else if (response.status === 'empty') model.result.textContent = 'پاسخ خالی بود؛ نمی‌توان نتیجه را با قطعیت گفت';
+        else model.result.textContent = `${response.httpStatus ? `کد ${response.httpStatus}: ` : ''}${response.message}`;
         if (details.length) model.result.textContent += ` · ${details.join('، ')}`;
         model.result.classList.add(response.status === 'success' ? 'ok' : response.status === 'empty' ? 'uncertain' : 'failed');
       } catch (error) { model.result.textContent = error.message; model.result.classList.add('failed'); }
       model.result.title = model.result.textContent;
       completed++;
     }
-    if (request === modelRequest && identity === connectionIdentity()) progress.textContent = `تست ${completed} مدل تمام شد. نتیجه هر مدل را در فهرست ببینید.`;
+    if (request === modelRequest && identity === connectionIdentity()) progress.textContent = `آزمایش ${completed} مدل تمام شد. نتیجه هر مدل را در فهرست ببینید.`;
   } finally {
     checking = false;
     delete element('checkProgress').dataset.loading;
@@ -420,14 +530,14 @@ element('save').addEventListener('click', async () => {
   try {
     const baseUrl = element('baseUrl').value.trim();
     const apiKey = element('apiKey').value.trim();
-    if (loadedCredentials !== connectionIdentity()) throw new Error('ارائه‌دهنده یا اطلاعات اتصال تغییر کرده؛ دوباره فهرست مدل‌ها را دریافت کنید.');
+    if (loadedCredentials !== connectionIdentity()) throw new Error('اطلاعات اتصال تغییر کرده؛ دوباره فهرست مدل‌ها را دریافت کنید.');
     const codex = selectedTarget() === 'codex';
     const request = providerRequest;
     const identity = connectionIdentity();
     const revision = currentRevision;
     const provider = activeProvider;
     const models = [...element('models').querySelectorAll('input:checked')].map(box => box.value);
-    if (!currentRevision) throw new Error('تنظیمات مقصد هنوز خوانده نشده است.');
+    if (!currentRevision) throw new Error('تنظیمات فعلی هنوز آماده نشده است؛ کمی بعد دوباره تلاش کنید.');
     if (codex && !firstModel) throw new Error('فهرست مدل‌ها خالی است.');
     if (!codex && !models.length) throw new Error('حداقل یک مدل انتخاب کنید.');
     if (codex && !await confirmReplacement()) return;
@@ -437,7 +547,7 @@ element('save').addEventListener('click', async () => {
       ? await api('codex/provider', { baseUrl, apiKey, model: firstModel, revision, sourceProvider: provider?.id, source: provider?.source, sourceRevision: provider?.sourceRevision })
       : await api('providers', { id: provider ? provider.source === 'opencode' ? provider.id : 'codex-openai' : element('id').value.trim(), name: provider ? provider.name : element('name').value.trim(), baseUrl, apiKey, existingProvider: provider?.source === 'opencode' ? provider.id : undefined, sourceProvider: provider?.id, source: provider?.source, sourceRevision: provider?.sourceRevision, models, revision });
     if (request === providerRequest && identity === connectionIdentity()) currentRevision = result.revision;
-    message(`تنظیمات ذخیره شد.${result.backup ? ` نسخه پشتیبان: ${result.backup}` : ''} برای اعمال تغییرات، ${codex ? 'Codex' : 'OpenCode'} را دوباره اجرا کنید.`);
+    message(`اطلاعات ذخیره شد.${result.backup ? ` نسخه پشتیبان: ${result.backup}` : ''} برای استفاده از تغییرات، ${codex ? 'ChatGPT' : 'OpenCode'} را دوباره باز کنید.`);
     await status();
     await loadSharedProviders();
   } catch (error) { message(error.message, true); }
@@ -469,13 +579,13 @@ async function removeSharedProvider(provider, button) {
   const codex = provider.source === 'codex';
   button.disabled = true;
   try {
-    let description = `ارائه‌دهنده «${provider.name}» و مدل‌های آن از OpenCode حذف می‌شوند. از فایل فعلی نسخه پشتیبان گرفته می‌شود.`;
+    let description = `سرویس «${provider.name}» و مدل‌هایش از OpenCode حذف می‌شوند. قبل از حذف، نسخه پشتیبان گرفته می‌شود.`;
     if (codex) {
       const details = await api('codex/status');
-      if (details.revision !== provider.sourceRevision) throw new Error('تنظیمات Codex تغییر کرده است؛ دوباره تلاش کنید.');
+      if (details.revision !== provider.sourceRevision) throw new Error('تنظیمات ChatGPT تغییر کرده است؛ دوباره تلاش کنید.');
       description = details.willRestore
-        ? `برای حذف «${provider.name}»، آخرین نسخه پشتیبان تنظیمات Codex بازیابی می‌شود. از تنظیمات فعلی نیز نسخه پشتیبان گرفته می‌شود.`
-        : `ارائه‌دهنده «${provider.name}» و مدل‌های وابسته از Codex حذف می‌شوند. از فایل فعلی نسخه پشتیبان گرفته می‌شود.`;
+        ? `برای حذف «${provider.name}»، آخرین نسخه پشتیبان تنظیمات ChatGPT برمی‌گردد. از تنظیمات فعلی هم نسخه پشتیبان گرفته می‌شود.`
+        : `سرویس «${provider.name}» و مدل‌های وابسته به آن از ChatGPT حذف می‌شوند. قبل از حذف، نسخه پشتیبان گرفته می‌شود.`;
     }
     if (!await confirmRemoval(description)) return;
     button.setAttribute('aria-busy', 'true');
@@ -484,7 +594,7 @@ async function removeSharedProvider(provider, button) {
       if (codex || activeProvider.id === provider.id) resetProvider();
       else { activeProvider = { ...activeProvider, sourceRevision: result.revision }; resetProvider(true); }
     }
-    message(`${result.restored ? 'نسخه پشتیبان بازیابی شد.' : 'ارائه‌دهنده حذف شد.'}${result.backup ? ` پشتیبان تنظیمات قبلی: ${result.backup}` : ''}`);
+    message(`${result.restored ? 'نسخه پشتیبان برگشت.' : 'سرویس حذف شد.'}${result.backup ? ` نسخه پشتیبان قبلی: ${result.backup}` : ''}`);
     await status();
     await loadSharedProviders();
   } catch (error) { message(error.message, true); }
@@ -502,3 +612,4 @@ async function showDownloads() {
 status();
 loadSharedProviders();
 showDownloads();
+if (!guideWasSeen()) requestAnimationFrame(openGuide);

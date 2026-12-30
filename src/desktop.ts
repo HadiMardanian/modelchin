@@ -13,7 +13,7 @@ function createWindow() {
     resizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: 'مدیریت ارائه‌دهندگان OpenCode',
+    title: 'مدیریت اتصال‌ها',
     autoHideMenuBar: true,
     backgroundColor: '#f5f7fb',
     webPreferences: {

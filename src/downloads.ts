@@ -17,8 +17,8 @@ export function downloadLinks(platform: string, arch: string) {
       label: file ? `دانلود OpenCode برای ${system} (${arch})` : 'صفحه دانلود OpenCode',
     },
     codex: {
-      url: 'https://developers.openai.com/codex/cli/',
-      label: system ? `راهنمای نصب Codex برای ${system}` : 'راهنمای نصب Codex',
+      url: 'https://chatgpt.com/download/',
+      label: system ? `راهنمای نصب ChatGPT برای ${system}` : 'راهنمای نصب ChatGPT',
     },
   };
 }
